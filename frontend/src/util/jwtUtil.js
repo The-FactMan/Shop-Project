@@ -1,14 +1,10 @@
-import axios from "axios"; // axios 모듈을 가져옵니다.
-import { getCookie, setCookie } from "./cookieUtil"; // 쿠키 관련 유틸리티 함수를 가져옵니다.
-import { API_SERVER_HOST } from "../api/productApi"; // API 서버 호스트 주소를 가져옵니다.
+import axios from "axios"; // axios 기본 모듈
+import { getCookie, setCookie } from "./cookieUtil"; // 쿠키 꺼내고 저장하는 함수들
+import { API_SERVER_HOST } from "../api/productApi"; // 서버 주소
 
-// axios 인스턴스를 생성합니다.
-const jwtAxios = axios.create();
-
-// JWT 토큰을 갱신하는 함수입니다.
+// accessToken이 만료됐을 때 → refreshToken으로 새 토큰 받는 함수
 const refreshJWT = async (accessToken, refreshToken) => {
   const host = API_SERVER_HOST;
-
   const header = { headers: { Authorization: `Bearer ${accessToken}` } };
 
   const res = await axios.get(
@@ -16,71 +12,72 @@ const refreshJWT = async (accessToken, refreshToken) => {
     header
   );
 
-
-  return res.data;
+  return res.data; // 새로운 토큰이 들어있음
 };
 
-// 요청 전에 실행되는 함수입니다.
+// 서버에 요청 보내기 전에 실행됨 (요청 인터셉터)
 const beforeReq = (config) => {
-  console.log("before request..........."); // 요청 전 메시지를 콘솔에 출력합니다.
-  const memberInfo = getCookie("member"); // 쿠키에서 회원 정보를 가져옵니다.
+  const memberInfo = getCookie("member"); // 쿠키에서 로그인 정보 꺼냄
 
   if (!memberInfo) {
-    // 회원 정보가 없는 경우
-    console.log("Member NOT FOUND"); // 회원을 찾을 수 없다는 메시지를 콘솔에 출력합니다.
+    // 로그인 정보 없으면 → 요청 막아버림
     return Promise.reject({
-      // 프로미스를 사용하여 에러를 반환합니다.
       response: {
-        data: { error: "REQUIRE_LOGIN" }, // 로그인이 필요하다는 에러 메시지를 반환합니다.
+        data: { error: "REQUIRE_LOGIN" }, // 로그인 필요하다는 에러 던짐
       },
     });
   }
-  const { accessToken } = memberInfo; // 회원 정보에서 액세스 토큰을 가져옵니다.
-  config.headers.Authorization = `Bearer ${accessToken}`; // 요청 헤더에 인증 토큰을 설정합니다.
 
-  return config; // 설정된 config를 반환합니다.
+  // accessToken 꺼내서 요청 헤더에 붙이기
+  const { accessToken } = memberInfo;
+  config.headers.Authorization = `Bearer ${accessToken}`;
+
+  return config; // 수정된 요청 정보 넘기기
 };
 
-// 요청 실패 시 실행되는 함수입니다.
+// 요청 실패했을 때 실행됨
 const requestFail = (err) => {
-  console.log("request error.............."); // 요청 오류 메시지를 콘솔에 출력합니다.
-  return Promise.reject(err); // 프로미스를 사용하여 에러를 반환합니다.
+  return Promise.reject(err); // 그냥 에러 넘김
 };
 
-// 응답 전에 실행되는 함수입니다.
+// 서버 응답 받았을 때 실행됨 (응답 인터셉터)
 const beforeRes = async (res) => {
-  
-  const data = res.data; // 응답 데이터를 저장합니다.
+  const data = res.data;
 
+  // accessToken 만료된 경우
   if (data && data.error === "ERROR_ACCESS_TOKEN") {
-    // 응답 데이터에 오류가 있는 경우
-    const memberCookieValue = getCookie("member"); // 쿠키에서 회원 정보를 가져옵니다.
+    const memberCookieValue = getCookie("member"); // 쿠키에서 로그인 정보 꺼냄
 
+    // 토큰 새로고침 시도
     const result = await refreshJWT(
       memberCookieValue.accessToken,
       memberCookieValue.refreshToken
-    ); // JWT 토큰을 갱신합니다.
-    console.log("refreshJWT RESULT", result); // 갱신된 JWT 토큰 결과를 콘솔에 출력합니다.
+    );
 
-    memberCookieValue.accessToken = result.accessToken; // 갱신된 액세스 토큰을 저장합니다.
-    memberCookieValue.refreshToken = result.refreshToken; // 갱신된 리프레시 토큰을 저장합니다.
+    // 새 토큰으로 쿠키 덮어쓰기
+    memberCookieValue.accessToken = result.accessToken;
+    memberCookieValue.refreshToken = result.refreshToken;
+    setCookie("member", JSON.stringify(memberCookieValue), 1);
 
-    setCookie("member", JSON.stringify(memberCookieValue), 1); // 쿠키에 회원 정보를 저장합니다.
-    const originalRequest = res.config; // 원래의 요청을 저장합니다.
-    originalRequest.header.Authorization = `Bearer ${result.accessToken}`; // 요청 헤더에 갱신된 인증 토큰을 설정합니다.
-    return await axios(originalRequest); // 원래의 요청을 다시 보냅니다.
+    // 원래 보냈던 요청 다시 보내기 (새 토큰으로)
+    const originalRequest = res.config;
+    originalRequest.headers.Authorization = `Bearer ${result.accessToken}`;
+    return await axios(originalRequest);
   }
-  return res; // 응답을 반환합니다.
+
+  return res; // 토큰 문제 없으면 응답 그대로 넘김
 };
 
-// 응답 실패 시 실행되는 함수입니다.
+// 응답 실패했을 때 실행됨
 const responseFail = (err) => {
-  console.log("response fail error ..............."); // 응답 실패 메시지를 콘솔에 출력합니다.
-  return Promise.reject(err); // 프로미스를 사용하여 에러를 반환합니다.
+  return Promise.reject(err); // 에러 넘김
 };
 
-// 요청 전 처리, 요청 실패 처리, 응답 전 처리, 응답 실패 처리를 적용합니다.
+// jwtAxios 라는 나만의 axios 인스턴스 하나 만들기
+const jwtAxios = axios.create();
+
+// 방금 만든 설정들을 axios에 연결
 jwtAxios.interceptors.request.use(beforeReq, requestFail);
 jwtAxios.interceptors.response.use(beforeRes, responseFail);
 
-export default jwtAxios; // jwtAxios 인스턴스를 내보냅니다.
+export default jwtAxios; // 이걸 다른 데서 가져다 쓰면 됨

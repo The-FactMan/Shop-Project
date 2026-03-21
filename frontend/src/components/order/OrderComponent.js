@@ -116,16 +116,13 @@ const OrderComponent = () => {
       return;
     }
 
-    paymentMethodsWidget.updateAmount(totalPrice);
-  }, [totalPrice]);
+    paymentMethodsWidget.updateAmount(totalPrice + deliveryFee);
+  }, [totalPrice, deliveryFee]);
 
   const handleClickOrder = async () => {
     try {
       const orderName1 = orders.map((item) => item.pname).join(", ");
       // 주문 정보를 DB에 넘김
-      console.log(
-        "전달된 아이템의 개수가 몇개인지 콘솔에 표시하면" + orders.length
-      );
       if (orders.length === 1) {
         // 결제 성공 후, 주문 정보를 DB에 저장
         const order = orders[0];
@@ -142,9 +139,9 @@ const OrderComponent = () => {
         await paymentWidget?.requestPayment({
           orderId: "testorderid",
           orderName: orderName1,
-          customerName: "Null",
-          customerEmail: "Null",
-          customerMobilePhone: "01012341234",
+          customerName: loginState.nickname || dname,
+          customerEmail: loginState.email,
+          customerMobilePhone: localPhone,
           successUrl: `${window.location.origin}/order/success`,
           failUrl: `${window.location.origin}/fail`,
         });
@@ -177,7 +174,6 @@ const OrderComponent = () => {
           failUrl: `${window.location.origin}/fail`,
         });
       }
-      const orderName = orders.map((item) => item.pname).join(", ");
     } catch (error) {
       console.error("Order processing failed:", error);
       // 에러 처리: 사용자에게 오류 메시지를 보여주거나 로깅할 수 있습니다.
@@ -381,9 +377,7 @@ const OrderComponent = () => {
                           src={`${host}/api/products/view/${order.images[0]}`}
                           alt="Product"
                           className="thumbnail-image cursor-pointer"
-                          onClick={() =>
-                            (window.location.href = `/products/read/${order.productPno}`)
-                          }
+                          onClick={() => navigate(`/products/read/${order.productPno}`)}
                         />
                       ) : (
                         <p className="flex items-center justify-center h-full">

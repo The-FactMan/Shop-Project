@@ -2,24 +2,30 @@ import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useRecoilValue } from "recoil";
 import { orderState } from "../../atoms/orderState";
+import { API_SERVER_HOST } from "../../api/productApi";
 
 export function OrderSuccessComponent() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const orders = useRecoilValue(orderState);
 
+  // URL 파라미터에서 결제 결과 정보 추출
+  const orderId = searchParams.get("orderId");
+  const amount = searchParams.get("amount");
+  const paymentKey = searchParams.get("paymentKey");
+
   useEffect(() => {
     const requestData = {
-      orderId: searchParams.get("orderId"),
+      orderId,
       customerEmail: searchParams.get("customerEmail"),
-      amount: searchParams.get("amount"),
-      paymentKey: searchParams.get("paymentKey"),
+      amount,
+      paymentKey,
       status: searchParams.get("status"),
-      // "status": "DONE"
     };
 
+    // 토스페이먼츠 결제 확인 요청 - 백엔드 서버로 전송
     async function confirm() {
-      const response = await fetch("/confirm", {
+      const response = await fetch(`${API_SERVER_HOST}/confirm`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -30,12 +36,10 @@ export function OrderSuccessComponent() {
       const json = await response.json();
 
       if (!response.ok) {
-        // 결제 실패 비즈니스 로직을 구현하세요.
+        // 결제 실패 처리
         navigate(`/fail?message=${json.message}&code=${json.code}`);
         return;
       }
-
-      // 결제 성공 비즈니스 로직을 구현하세요.
     }
     confirm();
   }, []);
@@ -50,13 +54,9 @@ export function OrderSuccessComponent() {
               <h1 className="mt-4 text-3xl font-bold tracking-tight text-gray-900 sm:text-5xl">
                 주문이 완료되었습니다
               </h1>
-              <p className="mt-6 text-base leading-7 text-gray-600">{`주문번호: 003`}</p>
-              <p className="text-gray-600">{`결제 금액: ${Number(
-                searchParams.get("amount")
-              ).toLocaleString()}원`}</p>
-              <p className="text-gray-600">{`결제 번호(paymentKey): ${searchParams.get(
-                "paymentKey"
-              )}`}</p>
+              <p className="mt-6 text-base leading-7 text-gray-600">{`주문번호: ${orderId || "-"}`}</p>
+              <p className="text-gray-600">{`결제 금액: ${Number(amount).toLocaleString()}원`}</p>
+              <p className="text-gray-600">{`결제 번호(paymentKey): ${paymentKey}`}</p>
               <p className="text-gray-600">{`결제 상태(status): 결제 완료`}</p>
               <div className="mt-10 flex flex-col items-center justify-center gap-y-4">
                 <a

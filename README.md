@@ -1,57 +1,161 @@
-# 📌 BelleAnge
+# BelleAnge (벨앙주)
 
-> ✨ 오픈소스를 활용한 반응형 웹 쇼핑몰 구현
+> Spring Boot + React 를 활용한 반응형 웹 쇼핑몰 구현
 
-## 📖 프로젝트 개요
+---
 
-📌 **프로젝트 소개**  
+## 프로젝트 소개
+
 PM 가족의 온라인 쇼핑몰 디자인과 사진을 활용하여, **사용자 경험과 기능 구현**에 중점을 두고 개발한 반응형 웹 쇼핑몰입니다.
 
-📌 **사용 대상**
-
-- 온라인 쇼핑몰 운영을 고려하는 소규모 사업자
-- 반응형 UI/UX가 적용된 쇼핑몰을 구현하려는 개발자
-
-📌 **핵심 기능 요약**
-
-- RESTful API 기반의 **상품 관리 및 주문 처리 시스템**
-- **소셜 로그인 및 주소 자동 완성 기능**
-- JWT 기반 **안전한 인증 및 세션 관리**
-- TailwindCSS를 활용한 **반응형 UI 디자인**
+- **개발 기간**: 2024.03 ~ 2024.05
+- **개발 인원**: 6명
+- **목표**: 오픈소스를 활용한 반응형 쇼핑몰 풀스택 구현
 
 ---
 
-## 🚀 주요 기능
+## 주요 기능
 
-- ✅ **상품 목록 및 상세 페이지 구현**: React를 활용한 동적 페이지 구성
-- ✅ **장바구니 및 주문 관리**: Redux/Recoil을 이용한 상태 관리 최적화
-- ✅ **소셜 로그인 및 주소 자동 완성**: 외부 API 활용
-- ✅ **JWT 기반 사용자 인증**: Spring Security 적용
-- ✅ **MariaDB와 JPA 활용**: 데이터베이스 성능 최적화
-
----
-
-## 🛠️ 기술 스택
-
-### 🏗️ **Frontend**
-
-- React.js, TailwindCSS
-- Redux, Recoil (전역 상태 관리)
-- Axios (API 통신)
-
-### ⚙️ **Backend**
-
-- Spring Boot, Spring Security
-- MariaDB, JPA (ORM)
-- JWT (토큰 기반 인증)
-
-### ☁ **DevOps & 기타**
-
-- GitHub으로 버전 관리
-- 외부 API: 소셜 로그인, 주소 자동 완성
+| 기능 | 설명 |
+|------|------|
+| 상품 관리 | 상품 목록, 상세 페이지, 검색 |
+| 장바구니 | 상품 담기, 수량 변경, 삭제 |
+| 주문 / 결제 | 주문 처리, Toss Payments 결제 연동 |
+| 회원 관리 | 회원가입, 로그인, 정보 수정 |
+| 소셜 로그인 | 카카오 OAuth 2.0 로그인 |
+| 주소 검색 | 카카오 주소 자동완성 API |
+| 리뷰 / Q&A | 상품 리뷰 작성, 문의 등록 |
+| 공지 / 이벤트 | 관리자 공지사항 및 이벤트 관리 |
+| 권한 관리 | 일반 회원 / 관리자 역할 구분 |
 
 ---
 
-## ⚙️ 개발 과정
-프로젝트 개발 과정과 해결했던 문제들, 트러블슈팅을 확인할 수 있습니다.  
-🔍 [개발 과정 및 트러블슈팅 자세히 보기](./project-overview.md)
+## 기술 스택
+
+### 프론트엔드 (Frontend)
+
+| 기술 | 설명 |
+|------|------|
+| React.js 18 | 화면을 컴포넌트 단위로 구성하는 UI 라이브러리 |
+| Tailwind CSS | 유틸리티 클래스 기반 CSS 프레임워크 (반응형 디자인) |
+| Recoil | 전역 상태 관리 (로그인 상태 등) |
+| React Query | 서버 데이터 fetching 및 캐싱 |
+| Axios | 백엔드 API와 통신하는 HTTP 클라이언트 |
+| React Router | 페이지 간 이동 및 라우팅 처리 |
+
+### 백엔드 (Backend)
+
+| 기술 | 설명 |
+|------|------|
+| Spring Boot 3.2 | Java 기반 서버 애플리케이션 프레임워크 |
+| Spring Security | 인증(로그인) 및 권한(접근 제어) 관리 |
+| JPA / Hibernate | 객체와 데이터베이스를 자동으로 연결해주는 ORM |
+| MariaDB | 데이터베이스 (MySQL 계열) |
+| JWT | 로그인 상태를 토큰으로 유지하는 인증 방식 |
+
+### 외부 API 및 도구
+
+| 기술 | 설명 |
+|------|------|
+| 카카오 OAuth 2.0 | 카카오 소셜 로그인 |
+| 카카오 주소 API | 주소 검색 자동완성 |
+| Toss Payments | 결제 모듈 연동 |
+| GitHub / SourceTree | 버전 관리 |
+
+---
+
+## 프로젝트 구조
+
+```
+BelleAnge_git/
+├── frontend/                  # React 프론트엔드
+│   ├── src/
+│   │   ├── api/               # 백엔드 API 호출 함수들
+│   │   ├── atoms/             # Recoil 전역 상태
+│   │   ├── components/        # 재사용 가능한 UI 컴포넌트
+│   │   ├── hooks/             # 커스텀 훅
+│   │   ├── pages/             # 각 페이지 컴포넌트
+│   │   ├── router/            # 라우팅 설정
+│   │   └── util/              # JWT, 쿠키 등 유틸 함수
+│   ├── .env                   # 환경변수 (API 키 등, git에 포함 안 됨)
+│   └── .env.example           # 환경변수 예시 파일
+│
+└── backend/                   # Spring Boot 백엔드
+    └── src/main/java/com/belleange/mall/
+        ├── config/            # 보안, CORS 등 설정
+        ├── controller/        # API 엔드포인트 (요청 처리)
+        ├── domain/            # JPA 엔티티 (데이터 모델)
+        ├── dto/               # 데이터 전송 객체
+        ├── repository/        # 데이터베이스 접근 인터페이스
+        ├── service/           # 비즈니스 로직
+        ├── security/          # JWT 필터, 로그인 핸들러
+        └── util/              # JWT 생성/검증, 파일 처리
+```
+
+---
+
+## 실행 방법 (로컬 환경 기준)
+
+### 사전 준비
+
+- **Java 17** 이상 설치
+- **Node.js 18** 이상 설치
+- **MariaDB** 설치 및 실행
+
+### 1. 데이터베이스 설정
+
+MariaDB에서 아래와 같이 데이터베이스와 사용자를 생성합니다.
+
+```sql
+CREATE DATABASE finalpj;
+CREATE USER 'malldbuser'@'localhost' IDENTIFIED BY 'malldbuser';
+GRANT ALL PRIVILEGES ON finalpj.* TO 'malldbuser'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+### 2. 백엔드 실행
+
+```bash
+cd backend
+./gradlew bootRun
+# 서버가 http://localhost:8081 에서 실행됩니다
+```
+
+### 3. 프론트엔드 환경변수 설정
+
+```bash
+cd frontend
+cp .env.example .env
+# .env 파일을 열어서 카카오 API 키를 입력합니다
+```
+
+### 4. 프론트엔드 실행
+
+```bash
+cd frontend
+npm install
+npm start
+# 브라우저에서 http://localhost:3000 으로 접속
+```
+
+---
+
+## 환경변수 안내
+
+프론트엔드는 `.env` 파일로 민감한 정보를 관리합니다.
+
+| 변수명 | 설명 | 예시 |
+|--------|------|------|
+| `REACT_APP_API_SERVER_HOST` | 백엔드 서버 주소 | `http://localhost:8081` |
+| `REACT_APP_KAKAO_REST_API_KEY` | 카카오 REST API 키 | 카카오 개발자 콘솔에서 발급 |
+| `REACT_APP_KAKAO_REDIRECT_URI` | 카카오 로그인 리디렉션 주소 | `http://localhost:3000/member/kakao` |
+
+> `.env` 파일은 보안상 GitHub에 올리지 않습니다. `.env.example` 파일을 참고해서 만들어 주세요.
+
+---
+
+## 개발 과정 및 트러블슈팅
+
+개발하면서 겪은 문제들과 해결 방법은 아래 문서에서 확인할 수 있습니다.
+
+[개발 과정 및 트러블슈팅 자세히 보기](./project-overview.md)

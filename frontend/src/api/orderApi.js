@@ -22,5 +22,5 @@ export const getOrder = async ({ page, size }) => {
 
 export const postCancel = async (orderid) => {
   const res = await jwtAxios.post(`${host}/order/${orderid}/cancel`);
-  return res.date;
+  return res.data;
 };

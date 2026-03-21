@@ -10,7 +10,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={root} />
 
-      <ReactQueryDevtools initialIsOpen={true} />
+      <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );
 }

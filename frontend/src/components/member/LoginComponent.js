@@ -13,57 +13,48 @@ const LoginComponent = () => {
   // 로그인 정보를 담기 위한 변수
   const [loginParam, setLoginParam] = useState({ ...initState });
 
-  console.log(initState);
-
-  // 커스텀 훅에서 로그인 처리 및 페이지 이동 함수를 꺼내옴.
+  // 커스텀 훅에서 로그인 처리 및 페이지 이동 함수를 꺼내옴
   const { doLogin, moveToPath } = useCustomLogin();
 
-  // 리액트에서 제공하는?? 기능으로 url이나 페이지?? 이동을 위해 사용
+  // 페이지 이동을 위한 React Router 훅
   const navigate = useNavigate();
 
-  // 이건 회원가입 로직이랑 거의 비슷함. 입력란의 정보를 계속 최신화?? 하기 위함
+  // 입력란의 값이 바뀔 때마다 loginParam 상태를 최신화
   const handleChange = (e) => {
     setLoginParam((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  // 해당 컴포넌트에서 사실상 가장 중요한 함수
+  // 로그인 버튼 클릭 또는 폼 제출 시 실행
   const handleSubmit = async (e) => {
     // form의 기본 동작(새로고침/서버 전송)을 막고, JS 함수만 실행되도록 함
     e.preventDefault();
 
     try {
-      // 여기서 doLogin 함수를 호출하면서 거기에 로그인 정보를 담아서 보냄.
+      // doLogin 함수를 호출하여 로그인 요청
       const response = await doLogin(loginParam);
 
-      console.log("🚀 로그인 응답:", response);
-
-      // 전체적으로 보자면, 서버에서 응답이 없거나, 있거나에 대한 로직을 처리함
-      // ✅ 응답 데이터 상세 확인
       if (!response) {
-        console.log("❌ 서버 응답 없음!");
         alert("서버 응답이 없습니다. 다시 시도해주세요.");
         return;
       }
 
       if (response?.error) {
-        console.log("❌ 로그인 실패:", response?.error);
         alert("사용자를 찾을 수 없습니다.");
         moveToPath("/member/login");
         return;
       }
 
-      console.log("✅ 로그인 성공!");
       alert("로그인 성공");
       moveToPath("/");
     } catch (error) {
-      console.error("❌ 로그인 중 오류 발생:", error);
+      console.error("로그인 중 오류 발생:", error);
       alert("로그인 중 오류가 발생했습니다. 다시 시도해주세요.");
     }
   };
 
-  // 이건 회원가입 버튼에 대한 로직. 단순이 회원가입 페이지로 이동을 도와줌.
+  // 회원가입 버튼 클릭 시 회원가입 페이지로 이동
   const handleClickJoin = () => {
-    navigate("/member/join"); // JOIN 페이지로 이동
+    navigate("/member/join");
   };
 
   return (
