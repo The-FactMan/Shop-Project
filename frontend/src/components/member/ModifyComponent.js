@@ -6,29 +6,24 @@ import { useRecoilState, useRecoilValue } from "recoil";
 import signinState from "../../atoms/signinState";
 import FetchingModal from "../common/FetchingModal";
 import { Link } from "react-router-dom";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 
 const ModifyComponent = () => {
   const [member, setMember] = useRecoilState(signinState);
-
   const { moveToLogin } = useCustomLogin();
-
-  const [result, setResult] = useState();
-
+  const [result, setResult] = useState(null);
   const [fetching, setFetching] = useState(false);
-
+  const [errors, setErrors] = useState({});
   const signin = useRecoilValue(signinState);
 
   const handleAddressSearch = () => {
-    console.log("잘 눌리는지 확인");
-
     new window.daum.Postcode({
       oncomplete: function (data) {
-        // 주소 입력 처리
         setMember((prevState) => ({
           ...prevState,
-          useraddress: data.address, // 카카오 API에서 반환된 주소를 useraddress1으로 설정
+          useraddress: data.address,
         }));
-        // 상세 주소 입력란에 자동 포커싱
+        setErrors((prev) => ({ ...prev, useraddress: "" }));
         document.querySelector("input[name='detailaddress']").focus();
       },
     }).open();
@@ -38,128 +33,93 @@ const ModifyComponent = () => {
     setMember((prevMember) => ({
       ...prevMember,
       pw: "",
-      phone: prevMember.phone || "", // null 값 대체
-      birth: prevMember.birth || "", // null 값 대체
+      phone: prevMember.phone || "",
+      birth: prevMember.birth || "",
     }));
   }, [setMember]);
 
   useEffect(() => {
-    const formatBirthDate = (birth) => {
-      return [birth.slice(0, 4), birth.slice(4, 6), birth.slice(6, 8)].join(
-        "-"
-      );
-    };
-
-    setMember((prevMember) => ({
-      ...prevMember,
-      birth: formatBirthDate(prevMember.birth),
-    }));
+    setMember((prevMember) => {
+      if (!prevMember.birth || prevMember.birth.includes("-")) return prevMember;
+      const b = prevMember.birth;
+      return {
+        ...prevMember,
+        birth: `${b.slice(0, 4)}-${b.slice(4, 6)}-${b.slice(6, 8)}`,
+      };
+    });
   }, [setMember]);
 
   const handleChange = (e) => {
-    let { name, value } = e.target;
-
-    setMember((prevState) => {
-      let updatedValues = { ...prevState, [name]: value };
-
-      return updatedValues;
-    });
+    const { name, value } = e.target;
+    setMember((prevState) => ({ ...prevState, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const handleClickModify = (e) => {
-    e.preventDefault(); // 페이지 리로드 방지
+  const validate = () => {
+    const newErrors = {};
 
-    if (member.pw === "" || member.pw.length < 0) {
-      alert("비밀번호를 입력해주세요.");
-      return;
-    }
-
-    if (member.pw.length > 20) {
-      alert("비밀번호가 너무 깁니다.");
-      return;
+    if (!member.pw || member.pw.length === 0) {
+      newErrors.pw = "비밀번호를 입력해주세요.";
+    } else if (member.pw.length > 20) {
+      newErrors.pw = "비밀번호는 최대 20자까지 입력 가능합니다.";
     }
 
     if (member.nickname === "소셜회원") {
-      alert("닉네임을 변경해주세요.");
-      return;
+      newErrors.nickname = "닉네임을 변경해주세요.";
+    } else if (!member.nickname || member.nickname.trim().length === 0) {
+      newErrors.nickname = "닉네임을 입력해주세요.";
     }
 
     if (!member.phone) {
-      alert("전화번호를 입력해주세요.");
-      return;
+      newErrors.phone = "전화번호를 입력해주세요.";
+    } else if (!member.phone.startsWith("01")) {
+      newErrors.phone = "올바른 전화번호를 입력해주세요.";
+    } else if (member.phone.length < 10 || member.phone.length > 11) {
+      newErrors.phone = "전화번호는 10~11자리 숫자로 입력해주세요.";
+    } else if (!/^\d+$/.test(member.phone)) {
+      newErrors.phone = '숫자만 입력해주세요. ("-" 제외)';
     }
 
-    if (!member.phone.startsWith("01")) {
-      alert("올바른 전화번호를 입력해주세요.");
-      return;
-    }
-    if (member.phone.length < 10 || member.phone.length > 11) {
-      alert("전화번호는 10~11자리 숫자로 입력해주세요.");
-
-      return;
-    }
-    if (!/^\d+$/.test(member.phone)) {
-      // 정규표현식을 사용하여 숫자만 있는지 검사
-      alert('전화번호는 숫자만 입력해야 하며, "-"는 포함하지 않습니다.');
-      return;
-    }
-
-    if (member.birth === "") {
-      alert("생년월일을 입력해주세요.");
-      return;
+    if (!member.birth) {
+      newErrors.birth = "생년월일을 입력해주세요.";
     } else if (!/^\d{4}-\d{2}-\d{2}$/.test(member.birth)) {
-      alert(
-        "생년월일 형식이 잘못되었습니다. yyyy-mm-dd 형식으로 입력해주세요."
-      );
-      return;
+      newErrors.birth = "올바른 날짜 형식이 아닙니다.";
     } else {
       const [year, month, day] = member.birth.split("-").map(Number);
-      if (
-        year < 1900 ||
-        year > 2100 ||
-        month < 1 ||
-        month > 12 ||
-        day < 1 ||
-        day > 31
-      ) {
-        alert("올바른 날짜 형식이 아닙니다. 생년월일을 다시 확인해주세요.");
-        return;
+      if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+        newErrors.birth = "올바른 날짜를 입력해주세요.";
+      } else if (new Date(member.birth) > new Date()) {
+        newErrors.birth = "생년월일이 오늘 날짜를 초과할 수 없습니다.";
       }
     }
 
-    const inputDate = new Date(member.birth);
-    const currentDate = new Date();
-    currentDate.setHours(0, 0, 0, 0); // 시, 분, 초, 밀리초를 0으로 설정하여 날짜만 비교
+    if (!member.useraddress || member.useraddress.trim().length === 0) {
+      newErrors.useraddress = "주소를 입력해주세요.";
+    }
+    if (!member.detailaddress || member.detailaddress.trim().length === 0) {
+      newErrors.detailaddress = "상세주소를 입력해주세요.";
+    }
 
-    if (inputDate > currentDate) {
-      alert(
-        "입력하신 날짜가 현재 날짜를 초과합니다. 생년월일을 다시 확인해주세요."
-      );
+    return newErrors;
+  };
+
+  const handleClickModify = (e) => {
+    e.preventDefault();
+    const newErrors = validate();
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      // 첫 번째 에러 필드로 스크롤
+      const firstKey = Object.keys(newErrors)[0];
+      document.querySelector(`input[name='${firstKey}']`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
-    if (!member.useraddress || member.useraddress.length === 0) {
-      alert("주소를 입력해주세요.");
-      return;
-    }
-    if (!member.detailaddress || member.detailaddress.length === 0) {
-      alert("상세주소를 입력해주세요.");
-      return;
-    }
-
-    // 날짜 형식 변환
-    const formattedBirth = member.birth.replace(/-/g, ""); // yyyy-mm-dd를 yyyymmdd로 변환
-
-    // 멤버 객체 복사 후 birth 수정
-    const modifiedMember = {
-      ...member,
-
-      birth: formattedBirth,
-    };
+    const formattedBirth = member.birth.replace(/-/g, "");
+    const modifiedMember = { ...member, birth: formattedBirth };
 
     setFetching(true);
     modifyMember(modifiedMember)
-      .then((result) => {
+      .then(() => {
         setFetching(false);
         setResult("Modified");
       })
@@ -169,189 +129,197 @@ const ModifyComponent = () => {
       });
   };
 
-  const colseModal = () => {
+  const closeModal = () => {
     setResult(null);
     moveToLogin();
   };
 
-  return (
-    <>
-      <div className="isolate bg-white px-6 py-24 sm:py-32 lg:px-8">
-        {fetching ? <FetchingModal /> : <></>}
+  const inputBase =
+    "block w-full rounded-xl border px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-400 transition-colors";
 
-        {result ? (
-          <ResultModal
-            title={"회원정보"}
-            content={"정보수정완료"}
-            callbackFn={colseModal}
-          ></ResultModal>
-        ) : (
-          <></>
-        )}
-        <div>
-          <Link to="/" className="-m-1.5 p-1.5">
-            <img
-              className="mx-auto h-10 w-auto"
-              src="/img/logo.png"
-              alt="Your Company"
-            />
+  const inputClass = (field) =>
+    `${inputBase} ${errors[field] ? "border-red-300 bg-red-50/30" : "border-stone-200"}`;
+
+  return (
+    <div className="bg-white min-h-screen">
+      {fetching && <FetchingModal />}
+      {result && (
+        <ResultModal
+          title="회원정보 수정"
+          content="정보가 성공적으로 수정되었습니다."
+          callbackFn={closeModal}
+        />
+      )}
+
+      <div className="mx-auto max-w-lg px-4 sm:px-6 py-12 sm:py-16">
+        {/* 로고 & 헤더 */}
+        <div className="text-center mb-8">
+          <Link to="/">
+            <img className="mx-auto h-10 w-auto" src="/img/logo.png" alt="BelleAnge" />
           </Link>
-          {signin.social ? (
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-3xl mb-2">
-                소셜로그인
-              </h2>
-              <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-2xl mt-2">
-                정보수정
-              </h2>
-            </div>
-          ) : (
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-2xl mt-2">
-                회원정보수정
-              </h2>
-            </div>
-          )}
+          <div className="mt-6">
+            {signin.social && (
+              <span className="inline-block bg-orange-100 text-orange-600 text-xs font-semibold px-3 py-1 rounded-full mb-3 tracking-wide">
+                소셜 회원
+              </span>
+            )}
+            <h1 className="text-2xl font-bold text-stone-900">회원정보 수정</h1>
+            <p className="mt-1.5 text-sm text-stone-500">변경할 정보를 입력해주세요.</p>
+          </div>
         </div>
 
-        <form
-          action="#"
-          method="POST"
-          className="mx-auto mt-16 max-w-xl sm:mt-20"
-        >
-          <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="email"
-                className="block text-sm font-semibold leading-6 text-gray-900"
-              >
-                Email
+        {/* 폼 카드 */}
+        <div className="bg-white rounded-2xl border border-stone-100 shadow-sm p-6 sm:p-8">
+          <form onSubmit={handleClickModify} className="space-y-5">
+
+            {/* 이메일 (읽기 전용) */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                이메일
               </label>
-              <div className="mt-2.5">
-                <input
-                  className="block w-full rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                  name="email"
-                  type="text"
-                  value={member.email}
-                  readOnly
-                ></input>
-              </div>
+              <input
+                name="email"
+                type="text"
+                value={member.email}
+                readOnly
+                className="block w-full rounded-xl border border-stone-100 bg-stone-50 px-4 py-3 text-sm text-stone-400 cursor-not-allowed"
+              />
             </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="password"
-                className="block text-sm font-semibold leading-6 text-gray-900"
-              >
-                Password
+
+            {/* 비밀번호 */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                새 비밀번호
               </label>
-              <div className="mt-2.5">
-                <input
-                  name="pw"
-                  type="password"
-                  value={member.pw}
-                  onChange={handleChange}
-                  className="block w-full rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                />
-              </div>
+              <input
+                name="pw"
+                type="password"
+                value={member.pw}
+                onChange={handleChange}
+                placeholder="변경할 비밀번호를 입력하세요"
+                className={inputClass("pw")}
+              />
+              {errors.pw && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.pw}</p>
+              )}
             </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="nickname"
-                className="block text-sm font-semibold leading-6 text-gray-900"
-              >
-                NickName
+
+            {/* 닉네임 */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                닉네임
               </label>
-              <div className="mt-2.5">
-                <input
-                  name="nickname"
-                  type="text"
-                  value={member.nickname}
-                  onChange={handleChange}
-                  className="block w-full rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                />
-              </div>
+              <input
+                name="nickname"
+                type="text"
+                value={member.nickname}
+                onChange={handleChange}
+                placeholder="닉네임을 입력하세요"
+                className={inputClass("nickname")}
+              />
+              {errors.nickname && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.nickname}</p>
+              )}
             </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="phone-number"
-                className="block text-sm font-semibold leading-6 text-gray-900"
-              >
-                Phone number
+
+            {/* 전화번호 */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                전화번호
               </label>
-              <div className="mt-2.5">
-                <input
-                  name="phone"
-                  type={"text"}
-                  value={member.phone}
-                  onChange={handleChange}
-                  className="block w-full rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                />
-              </div>
+              <input
+                name="phone"
+                type="text"
+                value={member.phone}
+                onChange={handleChange}
+                placeholder="숫자만 입력 (예: 01012345678)"
+                className={inputClass("phone")}
+              />
+              {errors.phone && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.phone}</p>
+              )}
             </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="address"
-                className="block text-sm font-semibold leading-6 text-gray-900"
-              >
-                BIRTH
+
+            {/* 생년월일 */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                생년월일
               </label>
-              <div className="mt-2.5">
-                <input
-                  name="birth"
-                  type="date"
-                  value={member.birth}
-                  onChange={handleChange}
-                  className="block w-full rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                />
-              </div>
+              <input
+                name="birth"
+                type="date"
+                value={member.birth}
+                onChange={handleChange}
+                className={inputClass("birth")}
+              />
+              {errors.birth && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.birth}</p>
+              )}
             </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="address"
-                className="block text-sm font-semibold leading-6 text-gray-900"
-              >
-                Address
+
+            {/* 주소 */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                주소
               </label>
-              <div className="mt-2.5">
+              <div className="relative">
                 <input
                   name="useraddress"
                   type="text"
                   onClick={handleAddressSearch}
                   onChange={handleChange}
-                  value={member.useraddress} // joinParam 상태를 사용
-                  className="block w-full rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                  value={member.useraddress}
+                  readOnly
+                  placeholder="클릭하여 주소를 검색하세요"
+                  className={`${inputClass("useraddress")} cursor-pointer pr-10`}
+                />
+                <MagnifyingGlassIcon
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 pointer-events-none"
                 />
               </div>
+              {errors.useraddress && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.useraddress}</p>
+              )}
             </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="detailaddress"
-                className="block text-sm font-semibold leading-6 text-gray-900"
-              >
-                Detail Address
+
+            {/* 상세주소 */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                상세주소
               </label>
-              <div className="mt-2.5">
-                <input
-                  name="detailaddress"
-                  type="text"
-                  onChange={handleChange}
-                  value={member.detailaddress} // joinParam 상태를 사용
-                  className="block w-full rounded-md border-0 px-3.5 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                />
-              </div>
+              <input
+                name="detailaddress"
+                type="text"
+                onChange={handleChange}
+                value={member.detailaddress}
+                placeholder="상세주소를 입력하세요"
+                className={inputClass("detailaddress")}
+              />
+              {errors.detailaddress && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.detailaddress}</p>
+              )}
             </div>
-          </div>
-          <div className="mt-10">
-            <button
-              onClick={handleClickModify}
-              className="block w-full rounded-md bg-orange-300 px-3.5 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-orange-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-            >
-              수정 완료
-            </button>
-          </div>
-        </form>
+
+            {/* 수정 버튼 */}
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-stone-900 py-3 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
+              >
+                수정 완료
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* 하단 링크 */}
+        <p className="mt-6 text-center text-sm text-stone-400">
+          <Link to="/" className="text-orange-500 hover:text-orange-600 font-medium transition-colors">
+            홈으로 돌아가기
+          </Link>
+        </p>
       </div>
-    </>
+    </div>
   );
 };
 

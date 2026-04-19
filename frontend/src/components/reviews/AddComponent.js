@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import useCustomMove from "../../hooks/useCustomMove";
 import { postAdd } from "../../api/reviewApi";
 import FetchingModal from "../common/FetchingModal";
@@ -7,7 +6,7 @@ import ResultModal from "../common/ResultModal";
 import { useRecoilValue } from "recoil";
 import signinState from "../../atoms/signinState";
 
-const AddComponent = ({ pno, goBack, serverData }) => {
+const AddComponent = ({ pno, goBack }) => {
   const initState = {
     rno: 0,
     reviewContent: "",
@@ -22,153 +21,113 @@ const AddComponent = ({ pno, goBack, serverData }) => {
   const userInfo = useRecoilValue(signinState);
 
   const [review, setReview] = useState({ ...initState, pno: pno });
-  const uploadRef = useRef();
   const [fetching, setFetching] = useState(false);
   const [result, setResult] = useState(null);
+  const [selectedRating, setSelectedRating] = useState(0);
   const { moveToList } = useCustomMove();
-  const navigate = useNavigate();
 
-  console.log(userInfo);
-
-  const [selectedRating, setSelectedRating] = useState(null);
-  const handleStarHover = (rating) => {
-    setSelectedRating(rating);
-  };
+  const handleStarHover = (rating) => setSelectedRating(rating);
   const handleStarClick = (rating) => {
     setSelectedRating(rating);
     setReview((prev) => ({ ...prev, grade: rating }));
-    console.log("Selected Rating:", rating);
   };
 
   const handleChangeReview = (e) => {
-    review[e.target.name] = e.target.value;
-
-    setReview({ ...review });
+    const { name, value } = e.target;
+    setReview((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleChangeFile = (event) => {
-    const reviewfiles = Array.from(event.target.reviewfiles); // 파일 리스트를 배열로 변환
-    setReview((prev) => ({ ...prev, [event.target.name]: reviewfiles }));
-  };
-
-  const closeModal = (e) => {
+  const closeModal = () => {
     setResult(null);
     moveToList({ page: 1 });
   };
 
   const handleClickAdd = () => {
+    setFetching(true);
     postAdd(pno, review)
       .then((result) => {
-        console.log(result);
         setResult(result.rno);
         setReview({ ...initState });
       })
       .catch((e) => {
-        console.error(e);
-      });
+        console.error("리뷰 등록 오류:", e);
+      })
+      .finally(() => setFetching(false));
   };
 
   return (
-    <div className="w-full flex justify-center items-center">
-      <div className="w-4/6 mx-auto border-0 mt- m-2 p-2">
-        {fetching ? <FetchingModal /> : null}
+    <div className="w-full">
+      {fetching && <FetchingModal />}
+      {result && (
+        <ResultModal
+          title="리뷰 등록 완료"
+          content="리뷰가 등록되었습니다."
+          callbackFn={closeModal}
+        />
+      )}
 
-        {result ? (
-          <ResultModal
-            title={"Review 등록"}
-            content={`${result}번 등록 완료`}
-            callbackFn={closeModal}
-          />
-        ) : null}
-
-        <div className="sm:col-span-3">
-          <div className="flex flex-wrap justify-between items-center mt-4">
-            구매하신 상품은 어떠셨나요?
-          </div>
-          <div className="flex flex-wrap justify-between items-center mt-4"></div>
-        </div>
-
-        <div className="text-center py-20">
-          <p>평점을 남겨주세요</p>
-          <div className="flex justify-center items-center">
+      <div className="bg-white rounded-2xl border border-stone-100 p-6 space-y-5">
+        {/* 별점 */}
+        <div>
+          <p className="text-sm font-medium text-stone-700 mb-3">평점</p>
+          <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((rating) => (
               <svg
+                key={rating}
                 xmlns="http://www.w3.org/2000/svg"
-                fill={
-                  selectedRating && rating <= selectedRating
-                    ? "orange"
-                    : "lightgray"
-                }
+                fill={rating <= selectedRating ? "#f97316" : "#e7e5e4"}
                 viewBox="0 0 24 24"
-                strokeWidth="2"
-                stroke=""
-                className="w-8 h-8 mt-2 flex"
+                className="w-8 h-8 cursor-pointer transition-colors"
                 onMouseEnter={() => handleStarHover(rating)}
+                onMouseLeave={() => handleStarHover(review.grade)}
                 onClick={() => handleStarClick(rating)}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
-                />
+                <path d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
               </svg>
             ))}
           </div>
         </div>
 
-        <div className="flex flex-wrap justify-between items-center mt-4">
+        {/* 이메일 */}
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">작성자 이메일</label>
           <input
-            readOnly
-            type="text"
-            name="pno"
-            value={pno}
-            번
-            상품
-            onChange={handleChangeReview}
-            className="block w-full rounded-md mb-1 p-4 border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 shadow-md"
-          />
-        </div>
-
-        <div className="flex flex-wrap justify-between items-center mt-4">
-          <input
-            placeholder="이메일 입력하세요" /* 나중엔 닉네임 */
             type="text"
             name="email"
             value={review.email}
             onChange={handleChangeReview}
-            className="block w-full rounded-md mb-1 p-4 border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 shadow-md"
+            placeholder="이메일을 입력하세요"
+            className="block w-full rounded-xl border border-stone-200 px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-400 transition-colors"
           />
         </div>
 
-        <div className="sm:col-span-3">
-          <div className="flex flex-wrap justify-between items-center">
-            <textarea
-              placeholder="구매하신 상품은 어떠셨나요?"
-              type="text"
-              name="reviewContent"
-              rows="6"
-              value={review.reviewContent}
-              onChange={handleChangeReview}
-              className="block w-full rounded-md mb-1 p-4 border-0 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 shadow-md resize-none"
-            />
-          </div>
+        {/* 리뷰 내용 */}
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">리뷰 내용</label>
+          <textarea
+            name="reviewContent"
+            rows="5"
+            value={review.reviewContent}
+            onChange={handleChangeReview}
+            placeholder="구매하신 상품은 어떠셨나요?"
+            className="block w-full rounded-xl border border-stone-200 px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-400 transition-colors resize-none"
+          />
         </div>
 
-        <div className="flex justify-end">
-          <div className="relative mb-4 flex p-4 flex-wrap items-stretch">
-            <button
-              className=" m-2 rounded-md bg-indigo-300 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
-              onClick={handleClickAdd}
-            >
-              리뷰 등록
-            </button>
-            <button
-              className=" m-2 rounded-md bg-indigo-300 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
-              onClick={goBack}
-            >
-              취소
-            </button>
-          </div>
+        {/* 버튼 */}
+        <div className="flex gap-3 justify-end">
+          <button
+            className="rounded-xl border border-stone-200 px-5 py-2.5 text-sm font-medium text-stone-600 hover:bg-stone-50 transition-colors"
+            onClick={goBack}
+          >
+            취소
+          </button>
+          <button
+            className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
+            onClick={handleClickAdd}
+          >
+            리뷰 등록
+          </button>
         </div>
       </div>
     </div>

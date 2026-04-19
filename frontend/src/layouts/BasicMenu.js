@@ -6,25 +6,34 @@ import {
   ShoppingBagIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { Fragment, useState } from "react";
-import { Link } from "react-router-dom";
+import { Fragment, useState, useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router-dom";
 import useCustomCart from "../hooks/useCustomCart";
 import useCustomLogin from "../hooks/useCustomLogin";
+import SearchDataList from "../pages/search/SearchDataList";
+import { API_SERVER_HOST } from "../api/productApi";
 
-const products = [
-  { name: "전체상품", href: "/products/list" },
-  { name: "단일상품", href: "/products/onelist" },
-  { name: "세트상품", href: "/products/setlist" },
+const navProducts = [
+  { name: "전체 상품", href: "/products/list" },
+  { name: "단일 상품", href: "/products/onelist" },
+  { name: "세트 상품", href: "/products/setlist" },
 ];
 
 const community = [
   { name: "공지사항", href: "/notice" },
-  { name: "문의하기", href: "/ask" },
+  { name: "1:1 문의", href: "/ask" },
 ];
 
 const mypage = [
-  { name: "주문내역", href: "/order/list" },
+  { name: "주문 내역", href: "/order/list" },
   { name: "회원정보 변경", href: "/member/modify" },
+];
+
+const QUICKLINKS = [
+  { name: "전체 상품", href: "/products/list" },
+  { name: "단일 상품", href: "/products/onelist" },
+  { name: "세트 상품", href: "/products/setlist" },
+  { name: "이벤트", href: "/event" },
 ];
 
 function classNames(...classes) {
@@ -33,141 +42,142 @@ function classNames(...classes) {
 
 export default function BasicMenu() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchInputRef = useRef(null);
 
   const { loginState } = useCustomLogin();
+  const { cartItems } = useCustomCart();
+  const location = useLocation();
 
-  const { cartItems, changeCart } = useCustomCart(); //★장바구니 카운팅
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location]);
+
+  const openSearch = () => setSearchOpen(true);
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setKeyword("");
+    setSearchResults([]);
+  };
+
+  // 검색 열리면 자동 포커스
+  useEffect(() => {
+    if (searchOpen) {
+      setTimeout(() => searchInputRef.current?.focus(), 30);
+    }
+  }, [searchOpen]);
+
+  // ESC 키로 검색 닫기
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") closeSearch();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [searchOpen]);
+
+  // 검색어 디바운스
+  useEffect(() => {
+    if (!keyword.trim()) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      return;
+    }
+    setSearchLoading(true);
+    const timer = setTimeout(() => {
+      fetch(
+        `${API_SERVER_HOST}/api/search/products?searchKeyword=${encodeURIComponent(keyword.trim())}`
+      )
+        .then((r) => r.json())
+        .then((d) => setSearchResults(d.content || []))
+        .catch(() => setSearchResults([]))
+        .finally(() => setSearchLoading(false));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [keyword]);
 
   return (
-    <header className="bg-white">
-      <nav
-        className="mx-auto flex max-w-7xl items-center justify-between p-6 lg:px-8"
-        aria-label="Global"
+    <>
+      {/* 검색 배경 오버레이 */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/20"
+          onClick={closeSearch}
+        />
+      )}
+
+      {/* 상단 공지 배너 */}
+      <div className="bg-stone-800 text-white text-xs text-center py-2 tracking-widest font-light">
+        30,000원 이상 구매 시 무료배송 &nbsp;|&nbsp; 주문 후 1~3일 내 발송
+      </div>
+
+      <header
+        className={classNames(
+          "bg-white sticky top-0 z-50 transition-shadow duration-300",
+          scrolled ? "shadow-md" : "shadow-sm"
+        )}
       >
-        <div className="flex lg:flex-1">
-          <Link to="/" className="-m-1.5 p-1.5">
-            <span className="sr-only">BelleAnge</span>
-            <img className="h-8 w-auto" src="/img/logo.png" alt="Logo" />
-          </Link>
-        </div>
-        <Popover.Group className="hidden xl:flex xl:gap-x-12">
-          <Popover className="relative">
-            <Popover.Button className="flex items-center gap-x-1 text-sm font-semibold leading-6 text-gray-900">
-              Product
-              <ChevronDownIcon
-                className="h-5 w-5 flex-none text-gray-400"
-                aria-hidden="true"
-              />
-            </Popover.Button>
-
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-200"
-              enterFrom="opacity-0 translate-y-1"
-              enterTo="opacity-100 translate-y-0"
-              leave="transition ease-in duration-150"
-              leaveFrom="opacity-100 translate-y-0"
-              leaveTo="opacity-0 translate-y-1"
+        {searchOpen ? (
+          /* ── 검색 모드 ── */
+          <div className="mx-auto flex max-w-7xl items-center px-6 py-4 lg:px-8 gap-3">
+            <MagnifyingGlassIcon className="w-5 h-5 text-stone-400 flex-shrink-0" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              placeholder="검색어를 입력하세요"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              className="flex-1 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none bg-transparent"
+            />
+            {keyword && (
+              <button
+                onClick={() => setKeyword("")}
+                className="p-1 text-stone-300 hover:text-stone-500 transition-colors"
+              >
+                <XMarkIcon className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              onClick={closeSearch}
+              className="flex items-center gap-1 text-sm text-stone-400 hover:text-stone-700 transition-colors ml-1"
             >
-              <Popover.Panel className="absolute -left-8 top-full z-10 mt-3 w-screen max-w-xs overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-gray-900/5">
-                <div className="p-4">
-                  {products.map((item) => (
-                    <div
-                      key={item.name}
-                      className="group relative flex items-center gap-x-6 rounded-lg p-4 text-sm leading-6 hover:bg-gray-50"
-                    >
-                      <div className="flex-auto">
-                        <Link
-                          to={item.href}
-                          className="block font-semibold text-gray-900"
-                        >
-                          {item.name}
-                          <span className="absolute inset-0" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Popover.Panel>
-            </Transition>
-          </Popover>
-
-          <Link
-            to="/brand"
-            className="text-sm font-semibold leading-6 text-gray-900"
+              <XMarkIcon className="w-5 h-5" />
+              <span className="hidden sm:inline text-xs">닫기</span>
+            </button>
+          </div>
+        ) : (
+          /* ── 일반 네비게이션 ── */
+          <nav
+            className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-8"
+            aria-label="Global"
           >
-            Brand
-          </Link>
-          <Link
-            to="/event"
-            className="text-sm font-semibold leading-6 text-gray-900"
-          >
-            Event
-          </Link>
-          <Popover className="relative">
-            <Popover.Button className="flex items-center gap-x-1 text-sm font-semibold leading-6 text-gray-900">
-              Community
-              <ChevronDownIcon
-                className="h-5 w-5 flex-none text-gray-400"
-                aria-hidden="true"
-              />
-            </Popover.Button>
-
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-200"
-              enterFrom="opacity-0 translate-y-1"
-              enterTo="opacity-100 translate-y-0"
-              leave="transition ease-in duration-150"
-              leaveFrom="opacity-100 translate-y-0"
-              leaveTo="opacity-0 translate-y-1"
-            >
-              <Popover.Panel className="absolute -left-8 top-full z-10 mt-3 w-screen max-w-xs overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-gray-900/5">
-                <div className="p-4">
-                  {community.map((item) => (
-                    <div
-                      key={item.name}
-                      className="group relative flex items-center gap-x-6 rounded-lg p-4 text-sm leading-6 hover:bg-gray-50"
-                    >
-                      <div className="flex-auto">
-                        <Link
-                          to={item.href}
-                          className="block font-semibold text-gray-900"
-                        >
-                          {item.name}
-                          <span className="absolute inset-0" />
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Popover.Panel>
-            </Transition>
-          </Popover>
-        </Popover.Group>
-
-        <div className="hidden lg:flex lg:flex-1 lg:justify-end">
-          {!loginState.email ? (
-            <div className="text-sm font-semibold leading-6 text-gray-900">
-              <Link to={"/member/login"}>
-                Log in <span aria-hidden="true">&rarr;</span>
+            {/* 로고 */}
+            <div className="flex lg:flex-1">
+              <Link to="/" className="-m-1.5 p-1.5">
+                <span className="sr-only">BelleAnge</span>
+                <img className="h-8 w-auto" src="/img/logo.png" alt="BelleAnge 로고" />
               </Link>
             </div>
-          ) : (
-            <div className="flex text-sm m-1 rounded font-semibold text-gray-900">
-              <div className="mr-4">
-                <Link to={"/member/logout"}>Log out</Link>
-              </div>
 
+            {/* 데스크탑 네비게이션 */}
+            <Popover.Group className="hidden xl:flex xl:gap-x-10">
               <Popover className="relative">
-                <Popover.Button className="flex text-sm">
-                  MyPage
-                  <ChevronDownIcon
-                    className="h-5 w-5 flex-none text-gray-400"
-                    aria-hidden="true"
-                  />
+                <Popover.Button className="flex items-center gap-x-1 text-sm font-semibold leading-6 text-stone-700 hover:text-orange-500 transition-colors">
+                  상품
+                  <ChevronDownIcon className="h-4 w-4 flex-none text-stone-400" />
                 </Popover.Button>
-
                 <Transition
                   as={Fragment}
                   enter="transition ease-out duration-200"
@@ -177,216 +187,322 @@ export default function BasicMenu() {
                   leaveFrom="opacity-100 translate-y-0"
                   leaveTo="opacity-0 translate-y-1"
                 >
-                  <Popover.Panel className="absolute -left-8 top-full z-10 mt-3 w-screen max-w-xs overflow-hidden rounded-3xl bg-white shadow-lg ring-1 ring-gray-900/5">
-                    <div className="p-4">
-                      {mypage.map((item) => (
-                        <div
+                  <Popover.Panel className="absolute -left-8 top-full z-10 mt-3 w-48 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-stone-900/5">
+                    <div className="py-2">
+                      {navProducts.map((item) => (
+                        <Link
                           key={item.name}
-                          className="group relative flex gap-x-4 rounded-lg p-2 text-sm leading-6 hover:bg-gray-50"
+                          to={item.href}
+                          className="block px-5 py-3 text-sm font-medium text-stone-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                         >
-                          <div className="flex-auto">
-                            <Link
-                              to={item.href}
-                              className="block font-semibold text-gray-900"
-                            >
-                              {item.name}
-                              <span className="absolute inset-0" />
-                            </Link>
-                          </div>
-                        </div>
+                          {item.name}
+                        </Link>
                       ))}
                     </div>
                   </Popover.Panel>
                 </Transition>
               </Popover>
-            </div>
-          )}
-        </div>
 
-        <div className="flex items-center">
-          {/* Search */}
-          <div className="flex lg:ml-6">
-            <Link
-              to="/search"
-              className="p-2 text-gray-400 hover:text-gray-500"
-            >
-              <span className="sr-only">Search</span>
-              <MagnifyingGlassIcon className="h-6 w-6" aria-hidden="true" />
-            </Link>
+              <Link
+                to="/brand"
+                className="text-sm font-semibold leading-6 text-stone-700 hover:text-orange-500 transition-colors"
+              >
+                브랜드
+              </Link>
+              <Link
+                to="/event"
+                className="text-sm font-semibold leading-6 text-stone-700 hover:text-orange-500 transition-colors"
+              >
+                이벤트
+              </Link>
+
+              <Popover className="relative">
+                <Popover.Button className="flex items-center gap-x-1 text-sm font-semibold leading-6 text-stone-700 hover:text-orange-500 transition-colors">
+                  커뮤니티
+                  <ChevronDownIcon className="h-4 w-4 flex-none text-stone-400" />
+                </Popover.Button>
+                <Transition
+                  as={Fragment}
+                  enter="transition ease-out duration-200"
+                  enterFrom="opacity-0 translate-y-1"
+                  enterTo="opacity-100 translate-y-0"
+                  leave="transition ease-in duration-150"
+                  leaveFrom="opacity-100 translate-y-0"
+                  leaveTo="opacity-0 translate-y-1"
+                >
+                  <Popover.Panel className="absolute -left-8 top-full z-10 mt-3 w-40 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-stone-900/5">
+                    <div className="py-2">
+                      {community.map((item) => (
+                        <Link
+                          key={item.name}
+                          to={item.href}
+                          className="block px-5 py-3 text-sm font-medium text-stone-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                        >
+                          {item.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </Popover.Panel>
+                </Transition>
+              </Popover>
+            </Popover.Group>
+
+            {/* 오른쪽 아이콘 영역 */}
+            <div className="flex items-center gap-x-4">
+              {/* 검색 버튼 */}
+              <button
+                onClick={openSearch}
+                className="p-1.5 text-stone-500 hover:text-orange-500 transition-colors"
+              >
+                <span className="sr-only">검색</span>
+                <MagnifyingGlassIcon className="h-5 w-5" />
+              </button>
+
+              {/* 장바구니 */}
+              <Link
+                to="/cart"
+                className="relative p-1.5 text-stone-500 hover:text-orange-500 transition-colors"
+              >
+                <ShoppingBagIcon className="h-5 w-5" />
+                {cartItems.length > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">
+                    {cartItems.length}
+                  </span>
+                )}
+                <span className="sr-only">장바구니</span>
+              </Link>
+
+              {/* 로그인/마이페이지 (데스크탑) */}
+              <div className="hidden lg:flex items-center gap-x-4">
+                {!loginState.email ? (
+                  <Link
+                    to="/member/login"
+                    className="text-sm font-semibold text-stone-700 hover:text-orange-500 transition-colors"
+                  >
+                    로그인
+                  </Link>
+                ) : (
+                  <>
+                    <Popover className="relative">
+                      <Popover.Button className="flex items-center gap-x-1 text-sm font-semibold text-stone-700 hover:text-orange-500 transition-colors">
+                        마이페이지
+                        <ChevronDownIcon className="h-4 w-4 flex-none text-stone-400" />
+                      </Popover.Button>
+                      <Transition
+                        as={Fragment}
+                        enter="transition ease-out duration-200"
+                        enterFrom="opacity-0 translate-y-1"
+                        enterTo="opacity-100 translate-y-0"
+                        leave="transition ease-in duration-150"
+                        leaveFrom="opacity-100 translate-y-0"
+                        leaveTo="opacity-0 translate-y-1"
+                      >
+                        <Popover.Panel className="absolute right-0 top-full z-10 mt-3 w-44 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-stone-900/5">
+                          <div className="py-2">
+                            {mypage.map((item) => (
+                              <Link
+                                key={item.name}
+                                to={item.href}
+                                className="block px-5 py-3 text-sm font-medium text-stone-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                              >
+                                {item.name}
+                              </Link>
+                            ))}
+                          </div>
+                        </Popover.Panel>
+                      </Transition>
+                    </Popover>
+
+                    <Link
+                      to="/member/logout"
+                      className="text-sm font-semibold text-stone-500 hover:text-orange-500 transition-colors"
+                    >
+                      로그아웃
+                    </Link>
+                  </>
+                )}
+              </div>
+
+              {/* 모바일 메뉴 버튼 */}
+              <button
+                type="button"
+                className="xl:hidden -m-2 p-2 text-stone-600 hover:text-orange-500 transition-colors"
+                onClick={() => setMobileMenuOpen(true)}
+              >
+                <span className="sr-only">메뉴 열기</span>
+                <Bars3Icon className="h-6 w-6" />
+              </button>
+            </div>
+          </nav>
+        )}
+
+        {/* ── 검색 결과 드롭다운 (헤더 바로 아래) ── */}
+        {searchOpen && (
+          <div className="absolute top-full left-0 right-0 bg-white border-t border-stone-100 shadow-xl">
+            <div className="mx-auto max-w-7xl px-6 lg:px-8">
+              {keyword.trim() ? (
+                <div className="py-2">
+                  <SearchDataList
+                    results={searchResults}
+                    loading={searchLoading}
+                    onClose={closeSearch}
+                  />
+                </div>
+              ) : (
+                <div className="py-5">
+                  <p className="text-xs font-semibold text-stone-400 mb-3 tracking-widest uppercase">
+                    빠른 이동
+                  </p>
+                  <div className="flex flex-wrap gap-2 pb-2">
+                    {QUICKLINKS.map((link) => (
+                      <Link
+                        key={link.name}
+                        to={link.href}
+                        onClick={closeSearch}
+                        className="inline-flex items-center bg-stone-50 hover:bg-orange-50 hover:text-orange-600 text-stone-600 text-sm font-medium px-4 py-2 rounded-full transition-colors"
+                      >
+                        {link.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          {/* Cart */}
-          <div className="ml-4 flow-root lg:ml-6">
-            <Link to="/cart" className="group -m-2 flex items-center p-2">
-              <ShoppingBagIcon
-                className="h-6 w-6 flex-shrink-0 text-gray-400 group-hover:text-gray-500"
-                aria-hidden="true"
-              />
-              <span className="ml-2 text-sm font-medium text-gray-700 group-hover:text-gray-800">
-                {cartItems.length}
-              </span>
-              <span className="sr-only">items in cart, view bag</span>
-            </Link>
-          </div>
-          {/* memuButton */}
-          <div className="flex lg:hidden ml-4">
-            <button
-              type="button"
-              className="-m-2.5 inline-flex items-center justify-center rounded-md p-2.5 text-gray-700"
-              onClick={() => setMobileMenuOpen(true)}
-            >
-              <span className="sr-only">Open main menu</span>
-              <Bars3Icon className="h-6 w-6" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </nav>
-      {/* 모바일 메뉴 *****************************************************************************************************************************************/}
-      <Dialog
-        as="div"
-        className="lg:hidden"
-        open={mobileMenuOpen}
-        onClose={setMobileMenuOpen}
-      >
-        <div className="fixed inset-0 z-10" />
-        <Dialog.Panel className="fixed inset-y-0 right-0 z-10 w-full overflow-y-auto bg-white px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-gray-900/10">
-          <div className="flex items-center justify-between">
-            <Link to="/" className="-m-1.5 p-1.5">
-              <span className="sr-only">Your Company</span>
-              <img className="h-8 w-auto" src="/img/logo.png" alt="" />
-            </Link>
-            <button
-              type="button"
-              className="-m-2.5 rounded-md p-2.5 text-gray-700"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <span className="sr-only">Close menu</span>
-              <XMarkIcon className="h-6 w-6" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="mt-6 flow-root">
-            <div className="-my-6 divide-y divide-gray-500/10">
-              <div className="space-y-2 py-6">
-                <Disclosure as="div" className="-mx-3">
+        )}
+
+        {/* ── 모바일 메뉴 ── */}
+        <Dialog as="div" className="xl:hidden" open={mobileMenuOpen} onClose={setMobileMenuOpen}>
+          <div className="fixed inset-0 z-10 bg-black/20" />
+          <Dialog.Panel className="fixed inset-y-0 right-0 z-10 w-full overflow-y-auto bg-white px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-stone-900/10">
+            <div className="flex items-center justify-between mb-6">
+              <Link to="/" className="-m-1.5 p-1.5">
+                <span className="sr-only">BelleAnge</span>
+                <img className="h-8 w-auto" src="/img/logo.png" alt="BelleAnge 로고" />
+              </Link>
+              <button
+                type="button"
+                className="-m-2.5 rounded-md p-2.5 text-stone-700"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span className="sr-only">메뉴 닫기</span>
+                <XMarkIcon className="h-6 w-6" />
+              </button>
+            </div>
+
+            <div className="divide-y divide-stone-100">
+              <div className="space-y-1 pb-6">
+                {/* 모바일 검색 */}
+                <button
+                  onClick={() => { setMobileMenuOpen(false); openSearch(); }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-base font-semibold text-stone-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                >
+                  <MagnifyingGlassIcon className="h-5 w-5" />
+                  검색
+                </button>
+
+                <Disclosure as="div">
                   {({ open }) => (
                     <>
-                      <Disclosure.Button className="flex w-full items-center justify-between rounded-lg py-2 pl-3 pr-3.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50">
-                        Product
-                        <ChevronDownIcon
-                          className={classNames(
-                            open ? "rotate-180" : "",
-                            "h-5 w-5 flex-none"
-                          )}
-                          aria-hidden="true"
-                        />
+                      <Disclosure.Button className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-base font-semibold text-stone-800 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                        상품
+                        <ChevronDownIcon className={classNames(open ? "rotate-180" : "", "h-5 w-5 transition-transform")} />
                       </Disclosure.Button>
-                      <Disclosure.Panel className="mt-2 space-y-2">
-                        {[...products].map((item) => (
-                          <Disclosure.Button
+                      <Disclosure.Panel className="mt-1 space-y-1 pl-3">
+                        {navProducts.map((item) => (
+                          <Link
                             key={item.name}
-                            as={Link}
                             to={item.href}
-                            className="block rounded-lg py-2 pl-6 pr-3 text-sm font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                            className="block rounded-lg px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                           >
                             {item.name}
-                          </Disclosure.Button>
+                          </Link>
                         ))}
                       </Disclosure.Panel>
                     </>
                   )}
                 </Disclosure>
+
                 <Link
-                  to="/"
-                  className="-mx-3 block rounded-lg px-3 py-2 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                  to="/brand"
+                  className="block rounded-xl px-3 py-3 text-base font-semibold text-stone-800 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                 >
-                  Brand
+                  브랜드
                 </Link>
                 <Link
                   to="/event"
-                  className="-mx-3 block rounded-lg px-3 py-2 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                  className="block rounded-xl px-3 py-3 text-base font-semibold text-stone-800 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                 >
-                  Event
+                  이벤트
                 </Link>
-                <Disclosure as="div" className="-mx-3">
+
+                <Disclosure as="div">
                   {({ open }) => (
                     <>
-                      <Disclosure.Button className="flex w-full items-center justify-between rounded-lg py-2 pl-3 pr-3.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50">
-                        Community
-                        <ChevronDownIcon
-                          className={classNames(
-                            open ? "rotate-180" : "",
-                            "h-5 w-5 flex-none"
-                          )}
-                          aria-hidden="true"
-                        />
+                      <Disclosure.Button className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-base font-semibold text-stone-800 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                        커뮤니티
+                        <ChevronDownIcon className={classNames(open ? "rotate-180" : "", "h-5 w-5 transition-transform")} />
                       </Disclosure.Button>
-                      <Disclosure.Panel className="mt-2 space-y-2">
-                        {[...community].map((item) => (
-                          <Disclosure.Button
+                      <Disclosure.Panel className="mt-1 space-y-1 pl-3">
+                        {community.map((item) => (
+                          <Link
                             key={item.name}
-                            as={Link}
                             to={item.href}
-                            className="block rounded-lg py-2 pl-6 pr-3 text-sm font-semibold leading-7 text-gray-900 hover:bg-gray-50"
+                            className="block rounded-lg px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                           >
                             {item.name}
-                          </Disclosure.Button>
+                          </Link>
                         ))}
                       </Disclosure.Panel>
                     </>
                   )}
                 </Disclosure>
               </div>
-              <div className="py-6">
+
+              <div className="space-y-1 pt-6">
                 {!loginState.email ? (
-                  <div className="mx-2 block rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50">
-                    <Link to={"/member/login"}>
-                      Log in <span aria-hidden="true">&rarr;</span>
-                    </Link>
-                  </div>
+                  <Link
+                    to="/member/login"
+                    className="block rounded-xl px-3 py-3 text-base font-semibold text-orange-500 hover:bg-orange-50 transition-colors"
+                  >
+                    로그인 →
+                  </Link>
                 ) : (
-                  <div>
-                    <div>
-                      <Disclosure as="div" className="-mx-3">
-                        {({ open }) => (
-                          <>
-                            <Disclosure.Button className="flex w-full items-center justify-between rounded-lg py-2 pl-3 pr-3.5 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50">
-                              MyPage
-                              <ChevronDownIcon
-                                className={classNames(
-                                  open ? "rotate-180" : "",
-                                  "h-5 w-5 flex-none"
-                                )}
-                                aria-hidden="true"
-                              />
-                            </Disclosure.Button>
-                            <Disclosure.Panel className="mt-2 space-y-2">
-                              {[...mypage].map((item) => (
-                                <Disclosure.Button
-                                  key={item.name}
-                                  as={Link}
-                                  to={item.href}
-                                  className="block rounded-lg py-2 pl-6 pr-3 text-sm font-semibold leading-7 text-gray-900 hover:bg-gray-50"
-                                >
-                                  {item.name}
-                                </Disclosure.Button>
-                              ))}
-                            </Disclosure.Panel>
-                          </>
-                        )}
-                      </Disclosure>
-                    </div>
-                    <div className="-mx-3 block rounded-lg px-3 mt-1 py-2 text-base font-semibold leading-7 text-gray-900 hover:bg-gray-50">
-                      <Link to={"/member/logout"}>
-                        Log out &nbsp; <span aria-hidden="true">&rarr;</span>{" "}
-                      </Link>
-                    </div>
-                  </div>
+                  <>
+                    <Disclosure as="div">
+                      {({ open }) => (
+                        <>
+                          <Disclosure.Button className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-base font-semibold text-stone-800 hover:bg-orange-50 hover:text-orange-600 transition-colors">
+                            마이페이지
+                            <ChevronDownIcon className={classNames(open ? "rotate-180" : "", "h-5 w-5 transition-transform")} />
+                          </Disclosure.Button>
+                          <Disclosure.Panel className="mt-1 space-y-1 pl-3">
+                            {mypage.map((item) => (
+                              <Link
+                                key={item.name}
+                                to={item.href}
+                                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                              >
+                                {item.name}
+                              </Link>
+                            ))}
+                          </Disclosure.Panel>
+                        </>
+                      )}
+                    </Disclosure>
+                    <Link
+                      to="/member/logout"
+                      className="block rounded-xl px-3 py-3 text-base font-semibold text-stone-500 hover:bg-stone-50 transition-colors"
+                    >
+                      로그아웃
+                    </Link>
+                  </>
                 )}
               </div>
             </div>
-          </div>
-        </Dialog.Panel>
-      </Dialog>
-      {/* 모바일 메뉴.end ******************************/}
-    </header>
+          </Dialog.Panel>
+        </Dialog>
+      </header>
+    </>
   );
 }

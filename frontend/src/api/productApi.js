@@ -5,6 +5,11 @@ import jwtAxios from "../util/jwtUtil";
 // 환경변수가 설정되어 있으면 그 값을 사용하고, 없으면 로컬 기본값을 사용
 export const API_SERVER_HOST = process.env.REACT_APP_API_SERVER_HOST || "http://localhost:8081";
 
+export const getProductImageUrl = (fileName) => {
+  if (!fileName) return "";
+  return `${API_SERVER_HOST}/api/products/view/${encodeURIComponent(fileName)}`;
+};
+
 const host = `${API_SERVER_HOST}/api/products`;
 
 export const postAdd = async (product) => {

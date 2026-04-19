@@ -1,52 +1,26 @@
-import { getListAll, API_SERVER_HOST } from "../../api/productApi";
+import { getListAll, getProductImageUrl } from "../../api/productApi";
 import useCustomMove from "../../hooks/useCustomMove";
-import FetchingModal from "../common/FetchingModal";
 import PageComponent from "../common/PageComponent";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRecoilState } from "recoil";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { singleProductState } from "../../atoms/productState";
+import { ProductListSkeleton } from "../common/ProductSkeleton";
 
-const host = API_SERVER_HOST;
-
-const ListComponent = () => {
+const AllListComponent = () => {
   const { page, size, refresh, moveToListOne, moveToRead } = useCustomMove();
   const [product, setProduct] = useRecoilState(singleProductState);
-  const [ImageIndex, setImageIndex] = useState(0);
-  const [hovered, setHovered] = useState(false);
+
   const {
     isFetching: isFetchingAll,
     data: dataAll,
-    error: errorAll,
     isError: isErrorAll,
   } = useQuery(
-    ["products/listall", { page, size: 24, refresh }], //key값 page,size,refresh 요소가 변경될때마다 렌더링됨
-    () => getListAll({ page, size: 24 }), //page,size를 파라미터로해서 getList호출
-    { staleTime: 1000 * 5 } // 5초동안 신선한 데이터임 5초후에 리렌더링
-
-    //useQuery로부터 반환받는 객체가 isFetching,data,error,isError를 받는데
-    // isFetching은 데이터를 불러올때, data는 요청이 성공적으로 완료되면 저장되는곳
-    // error는 요청중 에러가 발생했을때 에러반환값이 저장되고
-    // isError는 요청이 에러를 반환했을때 불리언값으로 답을줌 에러나면 True로 반환
+    ["products/listall", { page, size: 24, refresh }],
+    () => getListAll({ page, size: 24 }),
+    { staleTime: 1000 * 5 }
   );
-  const handleMouseEnter = () => {
-    setHovered(true);
-  };
 
-  const handleMouseLeave = () => {
-    setHovered(false);
-  };
-  const handlePurchaseClick = (event, pno) => {
-    event.stopPropagation(); // Stop event bubbling
-    // 구매 로직을 실행하세요.
-    console.log("구매 처리", pno);
-  };
-
-  const handleAddToCartClick = (event, pno) => {
-    event.stopPropagation(); // Stop event bubbling
-    // 장바구니 추가 로직을 실행하세요.
-    console.log("장바구니 추가", pno);
-  };
   useEffect(() => {
     if (dataAll) {
       setProduct((prevData) => ({ ...prevData, ...dataAll }));
@@ -54,117 +28,71 @@ const ListComponent = () => {
   }, [dataAll, setProduct]);
 
   const handleClickPage = (pageParam) => {
-    // if(pageParam.page === parseInt(page)){
-    //   queryClient.invalidateQueries("products/list")
-    // }
     moveToListOne(pageParam);
-  };
-  const formatPrice = (price) => {
-    return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    window.scrollTo(0, 0);
   };
 
+  const formatPrice = (price) =>
+    price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
   if (isErrorAll) {
-    console.log(errorAll);
-    return;
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-stone-500">
+        <p className="text-lg font-medium">상품을 불러오는 중 오류가 발생했습니다.</p>
+        <p className="text-sm mt-2">잠시 후 다시 시도해주세요.</p>
+      </div>
+    );
   }
 
   const serverData = dataAll || product;
 
   return (
     <>
-      <div className="w-full flex justify-center items-center p-2 border-2">
-        <div className="bg-white">
-          <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-24 lg:max-w-7xl lg:px-8">
-            <h2 className="text-2xl font-bold tracking-tight text-gray-900">
-              전체상품
-            </h2>
-            {isFetchingAll ? <FetchingModal /> : <></>}
-            <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-8">
-              {serverData.dtoList.map((product) => (
+      <div className="bg-white min-h-screen">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+          <div className="border-b border-stone-200 pb-6 mb-8">
+            <h1 className="text-2xl font-bold text-stone-900">전체상품</h1>
+            <p className="mt-1 text-sm text-stone-500">
+              {serverData.totalCount > 0 ? `총 ${serverData.totalCount}개 상품` : ""}
+            </p>
+          </div>
+
+          {isFetchingAll ? (
+            <ProductListSkeleton count={8} />
+          ) : (
+            <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-6">
+              {serverData.dtoList.map((item) => (
                 <div
-                  key={product.pno}
-                  className="group relative "
-                  onClick={() => moveToRead(product.pno)}
-                  style={{ cursor: "pointer" }}
+                  key={item.pno}
+                  className="group cursor-pointer"
+                  onClick={() => moveToRead(item.pno)}
                 >
-                  <div
-                    className="aspect-h-1 aspect-w-1 w-full overflow-hidden rounded-md bg-gray-200 lg:aspect-none group-hover:opacity-75 lg:h-80"
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
-                  >
+                  <div className="aspect-square w-full overflow-hidden rounded-2xl bg-stone-100">
                     <img
-                      src={`${host}/api/products/view/${product.uploadFileNames[ImageIndex]}`}
-                      alt="product"
-                      className="h-full w-full object-cover object-center lg:h-full lg:w-full"
+                      src={getProductImageUrl(item.uploadFileNames[0])}
+                      alt={item.pname}
+                      className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
-                  <div className="mt-4 flex flex-col">
-                    {" "}
-                    {/* 위아래로 배치하기 위해 flex-col 클래스 추가 */}
-                    <div>
-                      <h3
-                        className="text-sm text-gray-700 font-extrabold overflow-hidden whitespace-nowrap truncate"
-                        style={{ maxWidth: "250px" }}
-                      >
-                        <a href={product.href}>
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-0"
-                          />
-                          {product.pname}
-                        </a>
-                      </h3>
-                      {/* product.pname 요소 */}
-                      <p
-                        className="mt-1 text-sm font-extrabold text-gray-500 overflow-hidden whitespace-nowrap truncate"
-                        style={{ maxWidth: "250px" }}
-                      >
-                        {product.pdesc}
-                      </p>
-                    </div>
-                    <div className="mt-auto">
-                      {" "}
-                      {/* 위쪽 여백을 자동으로 채우기 위해 mt-auto 클래스 추가 */}
-                      {/* product.price 요소 */}
-                      <p className="font-bold text-md text-gray-900">
-                        {formatPrice(product.price)}원
-                      </p>
-                    </div>
+                  <div className="mt-4 space-y-1">
+                    <h3 className="text-sm font-semibold text-stone-800 truncate">
+                      {item.pname}
+                    </h3>
+                    <p className="text-xs text-stone-400 truncate">{item.pdesc}</p>
+                    <p className="text-sm font-bold text-stone-900 pt-1">
+                      {formatPrice(item.price)}원
+                    </p>
                   </div>
-
-                  {/* <div className="mt-2">
-                    <button 
-                        className="w-full flex items-center justify-center rounded-md border-2 border-black bg-white px-6 py-1 text-base font-extrabold text-black shadow-sm hover:bg-gray-100"
-                        onClick={() => {
-                            // 버튼 클릭 시 수행할 기능 작성
-                        }}
-                    >
-                        구매하기
-                    </button>
-                </div>
-                <div className="mt-2">
-                    <button 
-                        className="w-full flex items-center justify-center rounded-md border-2 border-black bg-white px-6 py-1 text-base font-extrabold text-black shadow-sm hover:bg-gray-100"
-                        onClick={() => {
-                            // 버튼 클릭 시 수행할 기능 작성
-                        }}
-                    >
-                        장바구니추가
-                    </button>
-                </div> */}
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
       </div>
 
-      <PageComponent
-        serverData={serverData}
-        movePage={handleClickPage}
-      ></PageComponent>
+      <PageComponent serverData={serverData} movePage={handleClickPage} />
     </>
   );
 };
 
-export default ListComponent;
+export default AllListComponent;

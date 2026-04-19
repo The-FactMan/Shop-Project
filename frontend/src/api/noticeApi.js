@@ -3,11 +3,13 @@
 
 // Axios를 임포트하여 HTTP 요청을 보내는 함수를 정의합니다.
 import axios from "axios";
-
-// API 서버 호스트 주소를 가져옵니다.
 import { API_SERVER_HOST } from "./productApi";
-
 import jwtAxios from "../util/jwtUtil";
+
+export const getNoticeImageUrl = (fileName) => {
+  if (!fileName) return "";
+  return `${API_SERVER_HOST}/api/notice/view/${encodeURIComponent(fileName)}`;
+};
 
 // API 서버의 엔드포인트 주소 설정
 const host = `${API_SERVER_HOST}/api/notice`;

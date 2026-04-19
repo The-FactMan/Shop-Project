@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { getOne } from "../../api/askApi";
 import useCustomMove from "../../hooks/useCustomMove";
-import useCustomLogin from "../../hooks/useCustomLogin";
 import signinState from "../../atoms/signinState";
 import { useRecoilValue } from "recoil";
+import { LockClosedIcon } from "@heroicons/react/20/solid";
 
 const initState = {
   ano: "",
@@ -16,106 +16,77 @@ const initState = {
 };
 
 const formatDate = (dateString) => {
+  if (!dateString) return "";
   const date = new Date(dateString);
   const year = date.getFullYear();
-  const month = `0${date.getMonth() + 1}`.slice(-2); // 월은 0부터 시작하므로 1을 더해줍니다.
+  const month = `0${date.getMonth() + 1}`.slice(-2);
   const day = `0${date.getDate()}`.slice(-2);
-
-  return `${year}-${month}-${day}`;
+  return `${year}.${month}.${day}`;
 };
 
 const ReadComponent = ({ ano }) => {
   const [ask, setAsk] = useState(initState);
-
-  const userInfo = useRecoilValue(signinState); // 로그인 상태 가져오기
-
+  const userInfo = useRecoilValue(signinState);
   const { moveToList, moveToModify } = useCustomMove();
-  /* useEffect() 사용해서 번호가 변경될 때만 Axios 이용해 readOne() 호출. */
 
   useEffect(() => {
-    getOne(ano).then((data) => {
-      console.log(data);
-      setAsk(data);
-    });
+    getOne(ano).then((data) => setAsk(data));
   }, [ano]);
 
+  const isAdminOrManager =
+    Array.isArray(userInfo.roleNames) &&
+    (userInfo.roleNames.includes("ADMIN") || userInfo.roleNames.includes("MANAGER"));
+
   const showModifyButton =
-    userInfo.email &&
-    (userInfo.roleNames.includes("ADMIN") ||
-      userInfo.roleNames.includes("MANAGER") ||
-      userInfo.email === ask.writer);
+    userInfo.email && (isAdminOrManager || userInfo.email === ask.writer);
 
   return (
-    <div className="mt-1 mr-2 ml-2">
-      <div className="flex justify-center mb-4">
-        <div className="w-5/6 p-6 border-t border-b">
-          <h1 className="text-3xl mb-1">{ask.title}</h1>
-          <div className="flex">
-            <div className="text-sm mr-5">작성자 : {ask.writer}</div>
-            <div className="text-sm">작성일 : {formatDate(ask.regDate)}</div>
+    <div className="bg-white min-h-screen w-full">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-12">
+        {/* 제목 영역 */}
+        <div className="border-b border-stone-200 pb-8 mb-8">
+          <div className="mb-2">
+            <span className="inline-flex items-center gap-1.5 bg-stone-100 text-stone-600 text-xs font-semibold px-3 py-1 rounded-full">
+              {ask.password && <LockClosedIcon className="w-3 h-3" />}
+              1:1 문의
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold text-stone-900 mt-3">{ask.title}</h1>
+          <div className="flex items-center gap-4 mt-3 text-sm text-stone-400">
+            <span>{ask.writer ? ask.writer.split("@")[0] : ""}</span>
+            {ask.regDate && <span>{formatDate(ask.regDate)}</span>}
           </div>
         </div>
-      </div>
 
-      <div className="flex justify-center">
-        <div className="w-5/6 p-6 ">{ask.text}</div>
-      </div>
-      <div className="flex justify-center">
-        <div className="w-5/6 p-6 border-b"></div>
-      </div>
+        {/* 본문 */}
+        <div className="min-h-[200px]">
+          <p className="text-base text-stone-700 leading-8 whitespace-pre-wrap">
+            {ask.text}
+          </p>
+        </div>
 
-      {/* buttons.........start */}
-
-      <div className="flex justify-between p-4 mx-10">
-        <button
-          type="button"
-          className="inline-flex items-center border rounded-md bg-gray-50 px-2 text-sm shadow-sm hover:bg-gray-100"
-          onClick={moveToList}
-        >
-          목록
-        </button>
-
-        {showModifyButton && (
+        {/* 버튼 */}
+        <div className="mt-12 flex justify-between items-center pt-6 border-t border-stone-100">
           <button
             type="button"
-            className="inline-flex items-center border rounded-md bg-gray-50 px-3 py-2 text-sm shadow-sm hover:bg-gray-100"
-            onClick={() => moveToModify(ano)}
+            className="rounded-xl border border-stone-200 px-5 py-2.5 text-sm font-medium text-stone-600 hover:bg-stone-50 transition-colors"
+            onClick={moveToList}
           >
-            글수정
+            ← 목록으로
           </button>
-        )}
+          {showModifyButton && (
+            <button
+              type="button"
+              className="rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
+              onClick={() => moveToModify(ano)}
+            >
+              수정
+            </button>
+          )}
+        </div>
       </div>
-
-      {/* 
-            <div className="flex justify-end p-4">
-
-                <button type="button"
-                    className="rounded p-4 m-2 text-xl w-32 text-white bg-blue-500"
-                    onClick={() => moveToList()}
-                >
-                    List
-                </button>
-
-                <button type="button"
-                    className="rounded p-4 m-2 text-xl w-32 text-white bg-red-500"
-                    onClick={() => moveToModify(ano)}
-                >
-                    Modify
-                </button>
-
-            </div> */}
     </div>
   );
 };
-
-// const makeDiv = (title, value) =>
-//     <div className="flex justify-center">
-//         <div className="relative mb-4 flex w-full flex-wrap items-stretch">
-//             <div className="w-1/5 p-6 text-right font-bold">{title}</div>
-//             <div className="w-4/5 p-6 rounded-r border border-solid shadow-md">
-//                 {value}
-//             </div>
-//         </div>
-//     </div>
 
 export default ReadComponent;

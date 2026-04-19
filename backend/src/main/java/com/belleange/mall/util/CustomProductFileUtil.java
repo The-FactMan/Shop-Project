@@ -49,7 +49,7 @@ public class CustomProductFileUtil {
         List<String> uploadNames = new ArrayList<>(); // 업로드된 파일 이름을 저장할 리스트 생성
         for (MultipartFile multipartFile : files){
             // UUID와 원본 파일 이름을 결합하여 저장할 파일 이름 생성
-            String savedName = UUID.randomUUID().toString() + " " + multipartFile.getOriginalFilename();
+            String savedName = UUID.randomUUID().toString() + "_" + multipartFile.getOriginalFilename();
 
             // 저장 경로 생성
             Path savePath = Paths.get(uploadPath, savedName);//Path는 디렉토리의 경로 Paths는 경로를 생성하기위한

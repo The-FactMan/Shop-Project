@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LockClosedIcon } from "@heroicons/react/20/solid";
 
 const PasswordCheckModal = ({
   moveToRead,
@@ -7,79 +8,92 @@ const PasswordCheckModal = ({
   show,
   onClose,
 }) => {
-  /*     console.log(moveToRead);
-    console.log(listData);
-    console.log(listData.dtoList.password); */
-
-  /* 알림 메시지를 위한 state */
-  const [error, setError] = useState("");
-  /* 유저에게 입력받은 비밀번호486 */
   const [userPassword, setUserPassword] = useState("");
-  /* 4자리 확인을 위한 state */
-  const [enter, setEnter] = useState("");
+  const [error, setError] = useState("");
 
-  /* 비밀번호 4자리 확인 */
-  const handleSubmit = (e) => {
+  const handleChange = (e) => {
     const value = e.target.value;
     setUserPassword(value);
-    if (value.length !== 4) {
-      setError("비밀번호는 4자리 입니다.");
+    if (error) setError("");
+  };
+
+  const handleConfirmPw = () => {
+    if (userPassword.length !== 4) {
+      setError("비밀번호는 4자리입니다.");
+      return;
+    }
+    const selectPost = listData.dtoList.find((post) => post.ano === selectAno);
+    if (selectPost && selectPost.password === userPassword) {
+      moveToRead(selectAno);
     } else {
-      setError(""); /* 에러메시지 초기화 */
+      setError("비밀번호가 일치하지 않습니다.");
     }
   };
 
-  /* 선택된 게시글의 server password와 입력받은 값의 비교.
-    일치한다면 상세보기. 아니라면 알림창 */
-  const handleConfirmPw = () => {
-    const selectPassword = listData.dtoList.find(
-      (post) => post.ano === selectAno
-    );
-    if (selectPassword && selectPassword.password === userPassword) {
-      console.log("네 놈 금도끼, 은도끼도 가져가거라");
-      moveToRead(selectAno);
-    } else {
-      console.log("네 놈은 아주 괘씸하구나!");
-      alert("비밀번호를 다시 입력해보세요");
-    }
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") handleConfirmPw();
+    if (e.key === "Escape") onClose();
   };
+
+  if (!show) return null;
 
   return (
     <div
-      className={`fixed top-0 left-0 z-[1055] flex h-full w-full  place-items-center justify-center bg-black bg-opacity-20`}
-      /* onClick={onClose} */
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      onClick={onClose}
     >
-      <div className="absolute bg-white shadow dark:bg-gray-700 opacity-100 w-1/4 rounded  mt-10 mb-10 px-6 min-w-[600px]">
-        <div className="justify-center bg-warning-400 mt-6 mb-6 text-2xl border-b-4 border-white text-white"></div>
-
-        <div className="pl-6">
-          <input
-            className="text-4xl  border-orange-300 border-b-4 pt-1 pb-1"
-            name="password"
-            type="password"
-            placeholder="비밀번호"
-            value={userPassword}
-            onChange={handleSubmit}
-          ></input>
+      <div
+        className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* 헤더 */}
+        <div className="px-7 pt-7 pb-5 border-b border-stone-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-stone-100 flex items-center justify-center flex-shrink-0">
+              <LockClosedIcon className="w-5 h-5 text-stone-600" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-stone-900">비밀글입니다</h2>
+              <p className="text-xs text-stone-400 mt-0.5">
+                4자리 비밀번호를 입력해주세요.
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="justify-end flex p-1 ">
-          <div className="pr-5">
-            <button
-              className="rounded bg-orange-500 mt-4 mb-4 px-6 pt-4 pb-4 text-lg text-white"
-              onClick={handleConfirmPw}
-            >
-              확인
-            </button>
-          </div>
-          <div>
-            <button
-              className="rounded bg-orange-500 mt-4 mb-4 px-6 pt-4 pb-4 text-lg text-white"
-              onClick={onClose}
-            >
-              닫기
-            </button>
-          </div>
+        {/* 입력 영역 */}
+        <div className="px-7 py-6">
+          <input
+            type="password"
+            maxLength={4}
+            placeholder="비밀번호 4자리"
+            value={userPassword}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            autoFocus
+            className={`block w-full rounded-xl border px-4 py-3 text-center text-lg font-bold tracking-[0.5em] text-stone-900 placeholder:text-stone-300 placeholder:tracking-normal placeholder:text-sm placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-orange-400 transition-colors ${
+              error ? "border-red-300 bg-red-50" : "border-stone-200 bg-stone-50"
+            }`}
+          />
+          {error && (
+            <p className="mt-2 text-xs text-red-500 text-center">{error}</p>
+          )}
+        </div>
+
+        {/* 버튼 */}
+        <div className="px-7 pb-7 flex gap-3">
+          <button
+            className="flex-1 rounded-xl border border-stone-200 py-3 text-sm font-medium text-stone-600 hover:bg-stone-50 transition-colors"
+            onClick={onClose}
+          >
+            취소
+          </button>
+          <button
+            className="flex-1 rounded-xl bg-stone-900 py-3 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
+            onClick={handleConfirmPw}
+          >
+            확인
+          </button>
         </div>
       </div>
     </div>

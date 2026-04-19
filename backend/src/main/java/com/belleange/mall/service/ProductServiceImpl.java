@@ -150,11 +150,6 @@ public class ProductServiceImpl implements ProductService {
 
         // 상품 목록 조회
         Page<Object[]> result = productRepository.selectListAll(pageable);
-        log.info("=============================================================");
-        log.info("=============================================================");
-        log.info("=============================================================");
-        log.info("productServiceImple : " + result);
-
         // 조회 결과를 DTO로 변환하면서 중복 제거 및 이미지 파일명 리스트 관리
         Map<Long, ProductDTO> productsMap = new HashMap<>();
         result.forEach(arr -> {

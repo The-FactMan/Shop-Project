@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
 import SetListComponent from "../../components/products/SetListComponent";
 import "../../App.css";
 import { useNavigate } from "react-router-dom";
@@ -11,13 +11,6 @@ const ListPage = () => {
   const handleClickAdd = useCallback(() => {
     navigate({ pathname: "/products/add" });
   }, [navigate]);
-  // 세트 리스트 표시 상태
-  const [showSetList, setShowSetList] = useState(true);
-
-  // 세트 리스트 표시 여부를 토글하는 함수
-  const handleToggleSetList = (show) => {
-    setShowSetList(show);
-  };
 
   // isAdmin을 확인하기 전에 roleNames이 배열인지 확인
   const isAdmin =

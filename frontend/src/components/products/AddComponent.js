@@ -47,11 +47,9 @@ const Addcomponent = () => {
 
     for (let i = 0; i < files.length; i++) {
       formData.append("files", files[i]);
-      console.log("files  : " + files[i].name);
     }
     for (let i = 0; i < dfiles.length; i++) {
       formData.append("dfiles", dfiles[i]);
-      console.log("dfiles : " + dfiles[i].name);
     }
     //other Data
     formData.append("pname", product.pname);

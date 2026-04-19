@@ -5,8 +5,8 @@ const ReadPage = () => {
   const { pno } = useParams();
 
   return (
-    <div className="w-full flex justify-center items-center m-0 p-2 border">
-      <ReadComponent pno={pno}></ReadComponent>
+    <div className="w-full">
+      <ReadComponent pno={pno} />
     </div>
   );
 };

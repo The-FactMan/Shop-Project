@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import javax.swing.text.html.parser.Entity;
-
 import org.springframework.stereotype.Service;
 
 import com.belleange.mall.domain.Cart;
@@ -96,7 +94,6 @@ public class CartServiceImpl implements CartService {
     @Override
     public List<CartItemListDTO> remove(Long cino) {
         Long cno = cartItemRepository.getCartFromItem(cino); // 삭제할 아이템의 카트 번호 조회
-        log.info("cat no : " + cno); // 로그 기록
         cartItemRepository.deleteById(cino); // 아이템 삭제
 
         return cartItemRepository.getItemsOfCartDTOByCart(cno); // 삭제 후 카트의 아이템 리스트 반환
@@ -107,7 +104,6 @@ public class CartServiceImpl implements CartService {
     public boolean validateCartItem(Long cartItemCino, String email) {
 
         Member curMember = memberRepository.findByEmail(email);
-        log.info("CartService ValidateCartItem : 여기까지통과" + cartItemCino);
         CartItem cartItem = cartItemRepository.findById(cartItemCino)
                 .orElseThrow(EntityNotFoundException::new);
         Member savedMember = cartItem.getCart().getOwner();
@@ -115,7 +111,6 @@ public class CartServiceImpl implements CartService {
         if (!curMember.getEmail().equals(savedMember.getEmail())) {
             return false;
         }
-        log.info("Validate 다통과후 트루로 반환함");
         return true;
     }
 
@@ -123,13 +118,7 @@ public class CartServiceImpl implements CartService {
     public Long orderCartItem(CartOrderDTO cartOrderDTO, String email) {
 
         List<OrderDTO> orderDTOList = new ArrayList<>();
-        log.info("=================================" + cartOrderDTO.getCartOrderDTOList());
-        log.info(cartOrderDTO.getDmemo());
-        log.info(cartOrderDTO.getDname());
-
-
         for (CartOrderDTO cartOrderDTOs : cartOrderDTO.getCartOrderDTOList()) {
-            log.info("OrderCartItem => Cino  : " + cartOrderDTOs.getCino());
             CartItem cartItem = cartItemRepository.findById(cartOrderDTOs.getCino())
                     .orElseThrow(EntityNotFoundException::new);
 
@@ -139,11 +128,7 @@ public class CartServiceImpl implements CartService {
             orderDTO.setCount(cartItem.getCount());
 
             orderDTOList.add(orderDTO);
-            log.info("orderCartItem => 여기통과하는지 체크");
         }
-        log.info("============CARTSERVICE=====================================");
-        log.info(cartOrderDTO.getDmemo());
-        log.info(cartOrderDTO.getDname());
         Long orderId = orderService.orders(orderDTOList, email, cartOrderDTO);
         for (CartOrderDTO cartOrderDTOs : cartOrderDTO.getCartOrderDTOList()) {
             CartItem cartItem = cartItemRepository.findById(cartOrderDTOs.getCino())

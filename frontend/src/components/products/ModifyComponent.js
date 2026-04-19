@@ -3,7 +3,7 @@ import {
   deleteOne,
   getOne,
   putOne,
-  API_SERVER_HOST,
+  getProductImageUrl,
 } from "../../api/productApi";
 import FetchingModal from "../common/FetchingModal";
 import useCustomMove from "../../hooks/useCustomMove";
@@ -20,7 +20,6 @@ const initState = {
   cno: 0,
 };
 
-const host = API_SERVER_HOST;
 const ModifyComponent = ({ pno }) => {
   const { moveToList, moveToRead } = useCustomMove();
   const [product, setProduct] = useState(initState);
@@ -273,7 +272,7 @@ const ModifyComponent = ({ pno }) => {
                     {/* 독립적인 높이 지정으로 이미지 공간 확보 */}
                     <img
                       alt="img"
-                      src={`${host}/api/products/view/${imgFile}`}
+                      src={getProductImageUrl(imgFile)}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -302,7 +301,7 @@ const ModifyComponent = ({ pno }) => {
                     {/* 독립적인 높이 지정으로 이미지 공간 확보 */}
                     <img
                       alt="img"
-                      src={`${host}/api/products/view/${imgFile}`}
+                      src={getProductImageUrl(imgFile)}
                       className="w-full h-full object-cover"
                     />
                   </div>

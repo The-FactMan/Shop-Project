@@ -1,17 +1,14 @@
-import { Outlet, useNavigate } from "react-router-dom"; // react-router-dom 모듈에서 Outlet과 useNavigate를 가져옴
-import BasicLayout from "../../layouts/BasicLayout"; // BasicLayout 컴포넌트를 가져옴
-import { useCallback } from "react"; // react 모듈에서 useCallback을 가져옴
+import { Outlet, useNavigate } from "react-router-dom";
+import BasicLayout from "../../layouts/BasicLayout";
+import { useCallback } from "react";
 import useCustomLogin from "../../hooks/useCustomLogin";
 
 const IndexPage = () => {
-  // IndexPage 컴포넌트 선언
-  const navigate = useNavigate(); // useNavigate 훅을 사용하여 함수를 가지고 오고 그걸 상수인 navigate에 넣는다
-  // 해당 코드 이후에는 navigate가 함수 처럼 사용 된다
+  const navigate = useNavigate();
 
-  // 추가 클릭 핸들러, useCallback 훅을 사용하여 최적화
   const handleClickAdd = useCallback(() => {
-    navigate({ pathname: "add" }); // 'add' 경로로 이동하는 navigate 함수 호출
-  });
+    navigate({ pathname: "add" });
+  }, [navigate]);
 
   const { loginState } = useCustomLogin();
 
@@ -22,31 +19,37 @@ const IndexPage = () => {
 
   return (
     <BasicLayout>
-      {" "}
-      {/* BasicLayout 컴포넌트를 렌더링 */}
-      <div className="text-3xl flex justify-center font-bold m-3">
-        공 지 사 항
-      </div>
-      {/* 리스트와 추가 버튼을 담는 div */}
-      <div className="w-full flex justify-end m-2 p-2 pr-20">
-        {" "}
-        {/* pr-60 대신 pr-0으로 수정 */}
-        {/* 추가 버튼 */}
-        {canNoticeAdd && (
-          <div
-            className="inline-flex items-center border rounded-md bg-gray-50 px-3 py-2 text-sm shadow-sm hover:bg-gray-100"
-            onClick={handleClickAdd}
-          >
-            추가
+      {/* 페이지 헤더 배너 */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-stone-50 via-white to-orange-50 border-b border-stone-100">
+        {/* 배경 장식 */}
+        <div className="absolute -top-8 -right-8 w-48 h-48 bg-stone-200/50 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 right-24 w-28 h-28 bg-orange-100/40 rounded-full blur-2xl pointer-events-none" />
+        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-12 flex items-center justify-between">
+          <div>
+            <span className="inline-block bg-stone-100 text-stone-500 text-xs font-semibold px-3 py-1 rounded-full mb-3 tracking-wide">
+              NOTICE
+            </span>
+            <h1 className="text-3xl font-bold text-stone-900">공지사항</h1>
+            <p className="mt-2 text-sm text-stone-500 max-w-xs sm:max-w-sm">
+              벨앙주의 새로운 소식을 확인하세요.
+            </p>
           </div>
-        )}
+          {canNoticeAdd && (
+            <button
+              onClick={handleClickAdd}
+              className="flex-shrink-0 rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
+            >
+              글쓰기
+            </button>
+          )}
+        </div>
       </div>
-      {/* Outlet을 사용하여 하위 라우트를 렌더링 */}
-      <div className="flex flex-wrap w-full ">
+
+      <div className="flex flex-wrap w-full">
         <Outlet />
       </div>
     </BasicLayout>
   );
 };
 
-export default IndexPage; // IndexPage 컴포넌트를 내보냄
+export default IndexPage;

@@ -1,18 +1,15 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { BsArrowLeftCircleFill, BsArrowRightCircleFill } from "react-icons/bs";
-import { API_SERVER_HOST, getOne } from "../../api/productApi";
+import { getOne, getProductImageUrl } from "../../api/productApi";
 import FetchingModal from "../../components/common/FetchingModal";
 import useCustomCart from "../../hooks/useCustomCart";
 import useCustomLogin from "../../hooks/useCustomLogin";
 import useCustomMove from "../../hooks/useCustomMove";
-import useCustomOrder from "../../hooks/useCustomOrder";
 import "./ReadComponent.css";
-import { orderState, orderTotalState } from "../../atoms/orderState";
+import { orderState } from "../../atoms/orderState";
 import { useRecoilState } from "recoil";
 import { useNavigate } from "react-router-dom";
-
-const host = API_SERVER_HOST;
 
 const initState = {
   pno: 0,
@@ -22,42 +19,40 @@ const initState = {
   uploadFileNames: [],
   uploadDfileNames: [],
 };
+
 export default function ReadComponent({ pno }) {
   const navigate = useNavigate();
   const [count, setCount] = useState(1);
-  const [order, setOrder] = useRecoilState(orderState); // Recoil 상태를 사용
+  const [, setOrder] = useRecoilState(orderState);
   const [totalPrice, setTotalPrice] = useState(0);
   const { moveToList, moveToModify } = useCustomMove();
-  const formatPrice = (price) => {
-    return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
-  const { isFetching, data, isError, isFetched } = useQuery(
-    ["products", pno], //useQuery에서 쓰는 key값
-    () => getOne(pno), // api함수 호출
-    {
-      staleTime: 1000 * 10 * 60, //10분동안 데이터유지후 다시 읽음, 데이터 가지고올때 실패시 재시도횟수1
-      retry: 1,
-    }
+
+  const formatPrice = (price) =>
+    price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+  const { isFetching, data, isError } = useQuery(
+    ["products", pno],
+    () => getOne(pno),
+    { staleTime: 1000 * 10 * 60, retry: 1 }
   );
+
   const products = data || initState;
+
   useEffect(() => {
-    // 주문 금액 계산
     setTotalPrice(count * products.price);
   }, [count, products.price]);
+
   const [showModal, setShowModal] = useState(false);
   const [filteredUploadFileNames, setFilteredUploadFileNames] = useState([]);
-  const [showAddedModal, setShowAddedModal] = useState(false); // ★장바구니 새 상품 추가 모달
+  const [showAddedModal, setShowAddedModal] = useState(false);
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
 
   const { loginState } = useCustomLogin();
 
-  const toggleModal = () => {
-    setShowModal(!showModal);
-  };
-
-  // 이미지 클릭시 모달 토글 함수
+  const toggleModal = () => setShowModal(!showModal);
   const closeModal = () => {
     setShowModal(false);
-    setShowAddedModal(false); //★
+    setShowAddedModal(false);
   };
 
   const isOnlyUser =
@@ -74,53 +69,43 @@ export default function ReadComponent({ pno }) {
     );
     window.scrollTo(0, 0);
   }, [products.uploadFileNames]);
+
   const [slide, setSlide] = useState(0);
+
   const nextSlide = () => {
-    const newSlideIndex =
-      slide === filteredUploadFileNames.length - 1 ? 0 : slide + 1;
-    // 현재 슬라이드를 왼쪽으로 이동시키고, 다음 슬라이드를 활성화
-    updateSlides(slide, newSlideIndex);
+    const newIdx = slide === filteredUploadFileNames.length - 1 ? 0 : slide + 1;
+    updateSlides(slide, newIdx);
   };
 
   const prevSlide = () => {
-    const newSlideIndex =
-      slide === 0 ? filteredUploadFileNames.length - 1 : slide - 1;
-    // 현재 슬라이드를 오른쪽으로 이동시키고, 이전 슬라이드를 활성화
-    updateSlides(slide, newSlideIndex);
+    const newIdx = slide === 0 ? filteredUploadFileNames.length - 1 : slide - 1;
+    updateSlides(slide, newIdx);
   };
+
   const updateSlides = (oldIndex, newIndex) => {
     const slides = document.querySelectorAll(".slide-container");
-    slides[oldIndex].classList.add(
-      newIndex > oldIndex ? "left-hidden" : "hidden"
-    );
-    slides[newIndex].classList.remove("hiddenImag", "left-hidden");
+    slides[oldIndex].classList.add(newIndex > oldIndex ? "left-hidden" : "hidden");
+    slides[newIndex].classList.remove("hiddenImg", "left-hidden");
     slides[newIndex].classList.add("activeImg");
     setSlide(newIndex);
   };
 
-  const { changeCart, cartItems } = useCustomCart(); //★장바구니 usecustomcart
+  const { changeCart, cartItems } = useCustomCart();
 
   const handleClickaddCart = () => {
-    //★장바구니 추가버튼 메서드
-    // let count = 1
-
-    const addedItem = cartItems.filter((item) => item.pno === parseInt(pno))[0];
-
+    const addedItem = cartItems.find((item) => item.pno === parseInt(pno));
     if (addedItem) {
-      if (
-        window.confirm(
-          "장바구니에 동일한 상품이 있습니다.\n장바구니에 추가하시겠습니까?"
-        ) === false
-      ) {
-        return;
-      }
-      // count = count
-      window.location.href = "/cart"; // ★장바구니로 바로 이동(동일 상품 추가시)
+      setShowDuplicateModal(true);
     } else {
+      changeCart({ email: loginState.email, pno: pno, count: count });
       setShowAddedModal(true);
     }
+  };
 
+  const handleConfirmDuplicate = () => {
     changeCart({ email: loginState.email, pno: pno, count: count });
+    setShowDuplicateModal(false);
+    navigate("/cart");
   };
 
   const handleClickOrder = () => {
@@ -131,213 +116,235 @@ export default function ReadComponent({ pno }) {
       pname: products.pname,
       images: products.uploadFileNames,
     };
-    console.log("Adding order:", orderData);
-    // 주문 데이터를 초기화하고 새로운 주문을 추가합니다.
-    setOrder(() => [orderData]); // 기존의 모든 주문을 제거하고 새 주문으로 대체합니다.
-
-    navigate("/order"); // 주문 페이지로 이동
+    setOrder(() => [orderData]);
+    navigate("/order");
   };
 
   return (
-    <div className="bg-white">
-      {isFetching ? <FetchingModal /> : <></>}
-      <div className="pt-6">
-        {/* 왼쪽 컨텐츠 이미지 나오는곳*/}
-        <div className="grid grid-cols-12 gap-4">
-          <div className="col-span-12 md:col-span-8">
-            <div className="flex justify-center carousel relative">
-              {" "}
-              {/* relative 위치 추가 */}
-              {filteredUploadFileNames.map((imgFile, i) => (
-                <div
-                  key={i}
-                  className={`slide-container ${
-                    slide === i ? "activeImg" : "hiddenImg"
-                  }`}
-                  style={{ width: "33%" }}
-                >
-                  <BsArrowLeftCircleFill
-                    className="arrow arrow-left cursor-pointer"
-                    onClick={() => prevSlide(i)}
-                    style={{ zIndex: 0 }}
-                  />
-                  <img
-                    alt="product"
-                    className="slide"
-                    src={`${host}/api/products/view/${imgFile}`}
-                  />
-                  <BsArrowRightCircleFill
-                    className="arrow arrow-right cursor-pointer"
-                    onClick={() => nextSlide(i)}
-                    style={{ zIndex: 0 }}
-                  />
-                </div>
-              ))}
-              <span className="indicators absolute bottom-0 w-full flex justify-center p-2">
+    <div className="bg-white min-h-screen">
+      {isFetching && <FetchingModal />}
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          {/* 왼쪽: 상품 이미지 슬라이더 */}
+          <div className="flex justify-center carousel relative">
+            {filteredUploadFileNames.map((imgFile, i) => (
+              <div
+                key={i}
+                className={`slide-container ${slide === i ? "activeImg" : "hiddenImg"}`}
+                style={{ width: "100%" }}
+              >
+                <BsArrowLeftCircleFill
+                  className="arrow arrow-left cursor-pointer"
+                  onClick={() => prevSlide(i)}
+                />
+                <img
+                  alt="product"
+                  className="slide rounded-2xl"
+                  src={getProductImageUrl(imgFile)}
+                />
+                <BsArrowRightCircleFill
+                  className="arrow arrow-right cursor-pointer"
+                  onClick={() => nextSlide(i)}
+                />
+              </div>
+            ))}
+            {filteredUploadFileNames.length > 1 && (
+              <span className="indicators absolute bottom-4 w-full flex justify-center gap-2">
                 {filteredUploadFileNames.map((_, idx) => (
                   <button
                     key={idx}
                     onClick={() => setSlide(idx)}
-                    className={
-                      slide === idx
-                        ? "indicator"
-                        : "indicator indicator-inactive"
-                    }
-                  ></button>
+                    className={`w-2 h-2 rounded-full transition-colors ${
+                      slide === idx ? "bg-stone-800" : "bg-stone-300"
+                    }`}
+                  />
                 ))}
               </span>
-            </div>
+            )}
           </div>
 
-          <div className="col-span-12 md:col-span-4">
-            {/* 오른쪽 컨텐츠 */}
-            <div className="flex flex-wrap justify-left font-extrabold text-2xl">
-              {products.pname}
+          {/* 오른쪽: 상품 정보 */}
+          <div className="flex flex-col gap-5">
+            <div>
+              <h1 className="text-2xl font-bold text-stone-900">{products.pname}</h1>
+              <p className="mt-2 text-sm text-stone-500 leading-relaxed">{products.pdesc}</p>
             </div>
-            <div className="mt-4 flex flex-wrap justify-left font-extrabold text-sm">
-              {products.pdesc}
-            </div>
-            <div className="mt-4 flex flex-wrap justify-left font-extrabold text-xl">
+
+            <div className="text-2xl font-bold text-stone-900">
               {formatPrice(products.price)}원
             </div>
-            <div className="mt-6 flex flex-wrap justify-left font-extrabold text-sm">
-              <p>배송방법&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;택배</p>
-            </div>
-            <div className="mt-2 flex flex-wrap justify-left font-extrabold text-sm">
-              <p>
-                배송비&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3000원(30,000원
-                이상 구매시 무료)
-              </p>
-            </div>
-            <hr className="w-full border-t-1 border-gray-300 my-2" />
-            <div className="mt-3 flex">
-              <h2 className="font-extrabold text-center mt-3">구매수량</h2>
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <button
-                className="m-1 p-1 text-2xl w-8 rounded-lg text-indigo-600 bg-indigo-100 hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                onClick={() => setCount((prev) => Math.max(1, prev - 1))} // 최소값 1을 유지
-              >
-                -
-              </button>
-              <input
-                type="number"
-                className="m-1 p-1 text-2xl w-12 text-center rounded-lg border border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                value={count}
-                onChange={(e) => {
-                  const newValue = parseInt(e.target.value, 10);
-                  setCount(newValue >= 1 ? newValue : 1); // 입력값이 1보다 작을 때 1로 설정
-                }}
-                min={1} // 입력 필드의 최소값 설정
-              />
-              <button
-                className="m-1 p-1 text-2xl w-8 rounded-lg text-indigo-600 bg-indigo-100 hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                onClick={() => setCount((prev) => prev + 1)} // 숫자를 증가
-              >
-                +
-              </button>
-              {/* 결제 금액 표시 */}
-              <div className="ml-4 font-extrabold text-xl mt-3">
-                {formatPrice(totalPrice)}원
+
+            <div className="border-t border-stone-100 pt-4 space-y-2 text-sm text-stone-500">
+              <div className="flex gap-4">
+                <span className="w-20 font-medium text-stone-700">배송방법</span>
+                <span>택배</span>
+              </div>
+              <div className="flex gap-4">
+                <span className="w-20 font-medium text-stone-700">배송비</span>
+                <span>3,000원 (30,000원 이상 무료)</span>
               </div>
             </div>
-            <hr className="w-full border-t-1 border-gray-300 my-2" />
-            <div className="mt-4">
+
+            <div className="border-t border-stone-100 pt-4">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium text-stone-700 w-20">구매 수량</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 transition-colors text-lg"
+                    onClick={() => setCount((prev) => Math.max(1, prev - 1))}
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    className="w-14 text-center text-sm font-semibold rounded-lg border border-stone-200 py-2 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    value={count}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      setCount(val >= 1 ? val : 1);
+                    }}
+                    min={1}
+                  />
+                  <button
+                    className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 transition-colors text-lg"
+                    onClick={() => setCount((prev) => prev + 1)}
+                  >
+                    +
+                  </button>
+                </div>
+                <span className="ml-2 text-base font-bold text-stone-900">
+                  {formatPrice(totalPrice)}원
+                </span>
+              </div>
+            </div>
+
+            <div className="border-t border-stone-100 pt-4 flex flex-col gap-3">
               {isOnlyUser && (
                 <button
-                  className="w-full flex items-center justify-center rounded-md border border-transparent bg-black px-6 py-3 text-base font-extrabold text-white shadow-sm hover:bg-gray-800"
+                  className="w-full flex items-center justify-center rounded-xl border border-stone-300 bg-white py-3.5 text-sm font-semibold text-stone-800 hover:bg-stone-50 transition-colors"
                   onClick={handleClickaddCart}
                 >
                   장바구니 담기
                 </button>
               )}
-            </div>
-            <div className="mt-2">
               <button
-                className="w-full flex items-center justify-center rounded-md border-2 border-black bg-white px-6 py-3 text-base font-extrabold text-black shadow-sm hover:bg-gray-100"
+                className="w-full flex items-center justify-center rounded-xl bg-stone-900 py-3.5 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
                 onClick={handleClickOrder}
               >
-                구매하기
+                바로 구매하기
               </button>
             </div>
 
-            {/*모달창 버튼이미지  */}
-            <div className="mt-6 border rounded">
+            {/* 배송 안내 배너 */}
+            <div className="mt-2 border border-stone-100 rounded-xl overflow-hidden">
               <img
                 src="/img/BN.png"
-                alt="Open Modal"
-                className="cursor-pointer hover:opacity-80"
+                alt="배송 안내"
+                className="cursor-pointer hover:opacity-80 transition-opacity"
                 onClick={toggleModal}
               />
-
-              {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-                  <div className="bg-white p-5 rounded-lg shadow-lg flex flex-col items-center">
-                    <img
-                      src="/img/modal.png"
-                      alt="Modal"
-                      className="mb-4 cursor-pointer"
-                      onClick={closeModal}
-                    />
-                  </div>
-                </div>
-              )}
             </div>
-            {/* 모달창 버튼 이미지 end */}
-            <div className="relative mb-4 flex p-4 flex-wrap items-stretch">
-              {canModify && (
+
+            {showModal && (
+              <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50" onClick={closeModal}>
+                <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                  <img src="/img/modal.png" alt="안내" className="w-full cursor-pointer" onClick={closeModal} />
+                </div>
+              </div>
+            )}
+
+            {canModify && (
+              <div className="flex gap-2 mt-2">
                 <button
-                  className=" m-2 rounded-md bg-indigo-300 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                  className="flex-1 rounded-xl bg-stone-100 px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-200 transition-colors"
                   onClick={() => moveToModify(pno)}
                 >
                   상품 수정
                 </button>
-              )}
-
-              {canModify && (
                 <button
-                  className=" m-2 rounded-md bg-indigo-300 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                  className="flex-1 rounded-xl bg-stone-100 px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-200 transition-colors"
                   onClick={moveToList}
                 >
-                  취소
+                  목록으로
                 </button>
-              )}
+              </div>
+            )}
 
-              {/* ★장바구니 새 상품 추가 모달 */}
-              {showAddedModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-                  <div className="bg-white p-5 rounded-lg shadow-lg flex flex-col items-center">
-                    <p className="text-lg font-bold">
-                      장바구니에 추가되었습니다.
-                    </p>
+            {/* 중복 장바구니 확인 모달 */}
+            {showDuplicateModal && (
+              <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
+                <div className="bg-white rounded-2xl shadow-xl p-8 flex flex-col items-center gap-4 max-w-sm w-full mx-4">
+                  <p className="text-base font-bold text-stone-800 text-center">
+                    이미 장바구니에 담긴 상품입니다
+                  </p>
+                  <p className="text-sm text-stone-500 text-center">추가로 담으시겠습니까?</p>
+                  <div className="flex gap-3 w-full">
                     <button
-                      className="mt-4 bg-black text-white px-4 py-2 rounded-md hover:bg-gray-800"
-                      onClick={closeModal}
+                      className="flex-1 rounded-xl border border-stone-200 py-3 text-sm font-medium text-stone-600 hover:bg-stone-50 transition-colors"
+                      onClick={() => setShowDuplicateModal(false)}
                     >
-                      확인
+                      취소
+                    </button>
+                    <button
+                      className="flex-1 rounded-xl bg-stone-900 py-3 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
+                      onClick={handleConfirmDuplicate}
+                    >
+                      장바구니로 이동
                     </button>
                   </div>
                 </div>
-              )}
+              </div>
+            )}
+
+            {/* 장바구니 추가 확인 모달 */}
+            {showAddedModal && (
+              <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
+                <div className="bg-white rounded-2xl shadow-xl p-8 flex flex-col items-center gap-4 max-w-sm w-full mx-4">
+                  <div className="w-14 h-14 rounded-full bg-orange-50 flex items-center justify-center">
+                    <svg className="w-7 h-7 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <p className="text-base font-bold text-stone-800">장바구니에 추가되었습니다</p>
+                  <div className="flex gap-3 w-full">
+                    <button
+                      className="flex-1 rounded-xl border border-stone-200 py-3 text-sm font-medium text-stone-600 hover:bg-stone-50 transition-colors"
+                      onClick={closeModal}
+                    >
+                      계속 쇼핑
+                    </button>
+                    <button
+                      className="flex-1 rounded-xl bg-stone-900 py-3 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
+                      onClick={() => navigate("/cart")}
+                    >
+                      장바구니 보기
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 상세 이미지 */}
+        {products.uploadDfileNames.filter((f) => f !== null).length > 0 && (
+          <div className="mt-20 border-t border-stone-100 pt-16">
+            <h2 className="text-lg font-bold text-stone-800 mb-8 text-center">상품 상세</h2>
+            <div className="flex flex-col items-center gap-4">
+              {products.uploadDfileNames
+                .filter((imgFile) => imgFile !== null)
+                .map((imgFile, i) => (
+                  <img
+                    alt="상품 상세"
+                    key={i}
+                    className="w-full max-w-2xl rounded-xl"
+                    src={getProductImageUrl(imgFile)}
+                  />
+                ))}
             </div>
           </div>
-        </div>
-        {/* 오른쪽 컨텐츠 End */}
-        {/* 밑에 상세이미지 나오는 부분 */}
-        <hr className="mt-20 w-full border-t-1 border-gray-300 my-2" />
-        <div className="col-span-12 md:col-span-8 flex justify-center items-center">
-          <div className="mt-12 flex flex-col justify-center items-center">
-            {products.uploadDfileNames
-              .filter((imgFile) => imgFile !== null)
-              .map((imgFile, i) => (
-                <img
-                  alt="product"
-                  key={i}
-                  className="p-0 w-1/2"
-                  src={`${host}/api/products/view/${imgFile}`}
-                />
-              ))}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

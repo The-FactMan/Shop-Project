@@ -2,89 +2,73 @@ import { Link } from "react-router-dom";
 
 export default function MainPromotion() {
   return (
-    <div className="relative overflow-hidden bg-orange-50">
-      <div className="pb-80 pt-16 sm:pb-40 sm:pt-24 lg:pb-48 lg:pt-40 m-2">
-        <div className="relative mx-auto max-w-7xl px-4 sm:static sm:px-6 lg:px-8">
-          <div className="sm:max-w-lg">
-            <h1 className="text-4xl font-bold tracking-tight text-gray-900 sm:text-6xl">
-              BELLEANGE
+    <div className="relative overflow-hidden bg-stone-50 min-h-[520px] flex items-center">
+      {/* 배경 원형 장식 */}
+      <div className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-orange-100 opacity-50 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-10 -left-10 w-72 h-72 rounded-full bg-stone-200 opacity-40 blur-3xl pointer-events-none" />
+
+      <div className="relative mx-auto max-w-7xl w-full px-6 lg:px-8 py-20 lg:py-28">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+
+          {/* 텍스트 영역 */}
+          <div className="animate-slide-up">
+            <p className="text-xs font-semibold tracking-[0.3em] text-orange-500 mb-4 uppercase">
+              Vegan Beauty & Life
+            </p>
+            <h1 className="text-5xl lg:text-7xl font-bold tracking-tight text-stone-900 leading-none mb-6">
+              BELLE<br />
+              <span className="text-orange-500">ANGE</span>
             </h1>
-            <p className="mt-4 text-xl text-gray-500">VEGAN BEAUTY & LIFE</p>
-          </div>
-          <div>
-            <div className="mt-10">
-              {/* Decorative image grid */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none lg:absolute lg:inset-y-0 lg:mx-auto lg:w-full lg:max-w-7xl"
+            <p className="text-base text-stone-500 mb-8 max-w-sm leading-relaxed">
+              자연에서 온 순수함으로,<br />
+              당신의 일상을 더욱 아름답게 채워드립니다.
+            </p>
+            <div className="flex gap-3">
+              <Link
+                to="/products/list"
+                className="inline-flex items-center gap-2 rounded-full bg-stone-900 px-7 py-3.5 text-sm font-semibold text-white hover:bg-stone-700 transition-colors shadow-sm"
               >
-                <div className="absolute transform sm:left-1/2 sm:top-0 sm:translate-x-8 lg:left-1/2 lg:top-1/2 lg:-translate-y-1/2 lg:translate-x-8">
-                  <div className="flex items-center space-x-6 lg:space-x-8">
-                    <div className="grid flex-shrink-0 grid-cols-1 gap-y-6 lg:gap-y-8">
-                      <div className="h-64 w-44 overflow-hidden rounded-lg sm:opacity-0 lg:opacity-100">
-                        <img
-                          src="/img/main/main1.jpg"
-                          alt=""
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                      <div className="h-64 w-44 overflow-hidden rounded-lg">
-                        <img
-                          src="/img/main/main5.png"
-                          alt=""
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid flex-shrink-0 grid-cols-1 gap-y-6 lg:gap-y-8">
-                      <div className="h-64 w-44 overflow-hidden rounded-lg">
-                        <img
-                          src="/img/main/main8.jpg"
-                          alt=""
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                      <div className="h-64 w-44 overflow-hidden rounded-lg">
-                        <img
-                          src="/img/main/main2.png"
-                          alt=""
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                      <div className="h-64 w-44 overflow-hidden rounded-lg">
-                        <img
-                          src="/img/main/main10.jpg"
-                          alt=""
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid flex-shrink-0 grid-cols-1 gap-y-6 lg:gap-y-8">
-                      <div className="h-64 w-44 overflow-hidden rounded-lg">
-                        <img
-                          src="/img/main/main3.png"
-                          alt=""
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                      <div className="h-64 w-44 overflow-hidden rounded-lg">
-                        <img
-                          src="/img/main/main6.png"
-                          alt=""
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                쇼핑하기
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </Link>
+              <Link
+                to="/brand"
+                className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-7 py-3.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 transition-colors"
+              >
+                브랜드 소개
+              </Link>
+            </div>
+          </div>
+
+          {/* 이미지 그리드 */}
+          <div className="hidden lg:flex justify-end">
+            <div className="flex items-end gap-4">
+              <div className="flex flex-col gap-4">
+                <div className="w-44 h-56 rounded-2xl overflow-hidden shadow-md">
+                  <img src="/img/main/main1.jpg" alt="" className="w-full h-full object-cover" />
+                </div>
+                <div className="w-44 h-44 rounded-2xl overflow-hidden shadow-md">
+                  <img src="/img/main/main5.png" alt="" className="w-full h-full object-cover" />
                 </div>
               </div>
-
-              <Link
-                to="/products"
-                className="inline-block rounded-md border border-transparent bg-orange-200 px-8 py-3 text-center font-medium text-white hover:bg-orange-300"
-              >
-                SHOP
-              </Link>
+              <div className="flex flex-col gap-4 mb-8">
+                <div className="w-44 h-44 rounded-2xl overflow-hidden shadow-md">
+                  <img src="/img/main/main8.jpg" alt="" className="w-full h-full object-cover" />
+                </div>
+                <div className="w-44 h-56 rounded-2xl overflow-hidden shadow-md">
+                  <img src="/img/main/main2.png" alt="" className="w-full h-full object-cover" />
+                </div>
+              </div>
+              <div className="flex flex-col gap-4">
+                <div className="w-44 h-52 rounded-2xl overflow-hidden shadow-md">
+                  <img src="/img/main/main3.png" alt="" className="w-full h-full object-cover" />
+                </div>
+                <div className="w-44 h-48 rounded-2xl overflow-hidden shadow-md">
+                  <img src="/img/main/main6.png" alt="" className="w-full h-full object-cover" />
+                </div>
+              </div>
             </div>
           </div>
         </div>

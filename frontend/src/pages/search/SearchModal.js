@@ -1,121 +1,131 @@
-import React from "react";
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import SearchDataList from "./SearchDataList";
-import { Link } from "react-router-dom";
+import { API_SERVER_HOST } from "../../api/productApi";
 
-class SearchModal extends React.Component {
-  constructor() {
-    super();
-    this.state = {
-      keyWord: "",
-      keyWordList: [],
+const QUICKLINKS = [
+  { id: 1, name: "전체 상품", href: "/products/list" },
+  { id: 2, name: "단일 상품", href: "/products/onelist" },
+  { id: 3, name: "세트 상품", href: "/products/setlist" },
+  { id: 4, name: "이벤트", href: "/event" },
+];
+
+const SearchModal = ({ onClose }) => {
+  const [keyword, setKeyword] = useState("");
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const inputRef = useRef(null);
+
+  // 열리면 자동 포커스
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  // ESC 키로 닫기
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
     };
-  }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
-  keyWordInput = (e) => {
-    const keyword = e.target.value;
-    this.setState({
-      keyWord: keyword,
-    });
-    this.filterKeyword(keyword);
-  };
-
-  filterKeyword = (keyword) => {
-    if (keyword === "") {
-      keyword = "나이키";
+  // 검색어 디바운스 처리
+  useEffect(() => {
+    if (!keyword.trim()) {
+      setResults([]);
+      setLoading(false);
+      return;
     }
-    // 여기에서 입력값을 URI 인코딩합니다.
-    const encodedKeyword = encodeURIComponent(keyword);
-    fetch(
-      `http://localhost:8081/api/search/products?searchKeyword=${encodedKeyword}`
-    )
-      .then((res) => res.json())
-      .then((res) =>
-        this.setState({
-          keyWordList: res.content,
-        })
+
+    setLoading(true);
+    const timer = setTimeout(() => {
+      fetch(
+        `${API_SERVER_HOST}/api/search/products?searchKeyword=${encodeURIComponent(keyword.trim())}`
       )
-      .catch((error) => {
-        console.error("API 호출 중 오류 발생:", error);
-        // 여기에 사용자에게 에러를 알리는 로직을 추가할 수 있습니다.
-      });
-  };
+        .then((res) => res.json())
+        .then((data) => setResults(data.content || []))
+        .catch(() => setResults([]))
+        .finally(() => setLoading(false));
+    }, 300);
 
-  render() {
-    return (
-      <div className="fixed top-0 right-0 left-0 bottom-0 overflow-y-auto bg-gray-800 bg-opacity-50">
-        <div className="flex justify-center px-40 py-4 bg-white">
-          <MagnifyingGlassIcon className="h-6 w-6 mt-2" aria-hidden="true" />
+    return () => clearTimeout(timer);
+  }, [keyword]);
+
+  return (
+    <div className="fixed inset-0 z-50" onClick={onClose}>
+      {/* 배경 오버레이 */}
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+
+      {/* 검색 패널 */}
+      <div
+        className="relative bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* 검색 입력창 */}
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-4 flex items-center gap-3">
+          <MagnifyingGlassIcon className="w-5 h-5 text-stone-400 flex-shrink-0" />
           <input
+            ref={inputRef}
             type="text"
-            placeholder="상품명을 작성해주세요"
-            className="w-96 h-10 ml-4 rounded-lg bg-gray-200 placeholder-gray-500 text-sm px-4 focus:outline-none"
-            onChange={this.keyWordInput}
-            value={this.state.keyWord}
+            placeholder="검색어를 입력하세요"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            className="flex-1 text-base text-stone-900 placeholder:text-stone-400 focus:outline-none bg-transparent"
           />
-          <Link to="/">
-            <XMarkIcon
-              className="h-6 w-6 mt-2 ml-3"
-              aria-hidden="true"
-            ></XMarkIcon>
-          </Link>
-
-          {this.props.modalOn ? (
+          {keyword && (
             <button
-              className="ml-4 text-sm text-gray-700"
-              onClick={this.props.handleSearchModal}
+              onClick={() => setKeyword("")}
+              className="p-1 text-stone-300 hover:text-stone-500 transition-colors"
             >
-              취소
+              <XMarkIcon className="w-4 h-4" />
             </button>
-          ) : null}
+          )}
+          <button
+            onClick={onClose}
+            className="p-1.5 text-stone-400 hover:text-stone-700 transition-colors ml-1"
+          >
+            <XMarkIcon className="w-5 h-5" />
+          </button>
         </div>
-        {this.state.keyWord ? (
-          <SearchDataList keyWordList={this.state.keyWordList} />
-        ) : (
-          <div className="bg-white">
-            <div className="flex justify-center w-full h-40">
-              {BRANDLIST.map((brand) => (
-                <Link to={brand.href}>
-                  <div
-                    key={brand.id}
-                    className="w-24 h-24 ml-4 cursor-pointer hover:border-white border-2 border-gray-300 rounded-lg"
-                  >
-                    <img
-                      alt={brand.name}
-                      src={brand.img}
-                      className="w-full h-full rounded-lg"
-                    />
-                    <p className="mt-1 text-xs">{brand.name}</p>
-                  </div>
-                </Link>
-              ))}
+
+        {/* 구분선 */}
+        <div className="border-t border-stone-100" />
+
+        {/* 검색 결과 or 빠른 이동 */}
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          {keyword.trim() ? (
+            <div className="py-2">
+              <SearchDataList
+                results={results}
+                loading={loading}
+                onClose={onClose}
+              />
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="py-6">
+              <p className="text-xs font-semibold text-stone-400 mb-3 tracking-widest uppercase">
+                빠른 이동
+              </p>
+              <div className="flex gap-2 flex-wrap">
+                {QUICKLINKS.map((link) => (
+                  <Link
+                    key={link.id}
+                    to={link.href}
+                    onClick={onClose}
+                    className="inline-flex items-center bg-stone-50 hover:bg-orange-50 hover:text-orange-600 text-stone-600 text-sm font-medium px-4 py-2 rounded-full transition-colors"
+                  >
+                    {link.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    );
-  }
-}
+    </div>
+  );
+};
 
 export default SearchModal;
-
-const BRANDLIST = [
-  {
-    id: 1,
-    name: "All",
-    img: "/img/search/all.jpg",
-    href: "/products",
-  },
-  {
-    id: 2,
-    name: "Best",
-    img: "/img/search/best.png",
-    href: "/products",
-  },
-  {
-    id: 3,
-    name: "Set",
-    img: "/img/search/set.jpg",
-    href: "/products",
-  },
-];

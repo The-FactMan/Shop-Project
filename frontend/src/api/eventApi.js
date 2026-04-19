@@ -2,6 +2,11 @@ import axios from "axios";
 import { API_SERVER_HOST } from "./productApi";
 import jwtAxios from "../util/jwtUtil";
 
+export const getEventImageUrl = (fileName) => {
+  if (!fileName) return "";
+  return `${API_SERVER_HOST}/api/event/view/${encodeURIComponent(fileName)}`;
+};
+
 const host = `${API_SERVER_HOST}/api/event`;
 
 export const postAdd = async (event) => {

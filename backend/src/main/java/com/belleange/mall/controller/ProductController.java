@@ -55,33 +55,18 @@ public class ProductController {
 
         //Service 코딩시작
         Long pno = productService.register(productDTO);
-        try {
-            Thread.sleep(2000);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
         return Map.of("result", pno);
     }
 
     @GetMapping("/list/one")
     public PageResponseDTO<ProductDTO> listone(PageRequestDTO pageRequestDTO) {
         log.info("listCnoOne............." + pageRequestDTO);
-        // try{
-        //   Thread.sleep(1500);
-        // }catch(Exception e){
-        //   e.printStackTrace();
-        // }
         return productService.getListCnoOne(pageRequestDTO);
     }
 
     @GetMapping("/list/set")
     public PageResponseDTO<ProductDTO> listset(PageRequestDTO pageRequestDTO) {
         log.info("listCnoSet............." + pageRequestDTO);
-        // try{
-        //   Thread.sleep(1500);
-        // }catch(Exception e){
-        //   e.printStackTrace();
-        // }
 
         return productService.getListCnoSet(pageRequestDTO);
 
@@ -90,11 +75,6 @@ public class ProductController {
     @GetMapping("/list/all")
     public PageResponseDTO<ProductDTO> listAll(PageRequestDTO pageRequestDTO) {
         log.info("listCnoAll............." + pageRequestDTO);
-        // try{
-        //   Thread.sleep(1500);
-        // }catch(Exception e){
-        //   e.printStackTrace();
-        // }
 
         return productService.getListAll(pageRequestDTO);
     }

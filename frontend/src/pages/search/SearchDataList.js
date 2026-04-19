@@ -1,51 +1,57 @@
-import React from "react";
 import { Link } from "react-router-dom";
-import { API_SERVER_HOST } from "../../api/productApi";
+import { getProductImageUrl } from "../../api/productApi";
 
-const host = API_SERVER_HOST;
-
-class SearchDataList extends React.Component {
-  render() {
-    const { keyWordList } = this.props;
+const SearchDataList = ({ results, loading, onClose }) => {
+  if (loading) {
     return (
-      <div className="w-full border-t border-solid border-lightgray bg-white">
-        {keyWordList && keyWordList.length === 0 ? (
-          <div className="flex items-center justify-center text-sm text-gray-600 p-4">
-            검색결과가 없습니다.
-          </div>
-        ) : (
-          <div className="p-16.5 pb-46">
-            {keyWordList &&
-              keyWordList.map((data) => (
-                <Link to={`/products/read/${data.pno}`} key={data.pno}>
-                  <div
-                    key={data.pno}
-                    className="flex p-6.5 pl-20 items-center border-b border-solid border-gray-300"
-                  >
-                    <div>
-                      <img
-                        className="w-30 h-30 rounded-8"
-                        src={
-                          data.imageList && data.imageList.length > 0
-                            ? `${host}/api/products/view/${data.imageList[0].fileName}`
-                            : "/path/to/default/image.jpg"
-                        }
-                        alt={data.pname || "제품 이미지"}
-                        width="80"
-                        height="80"
-                      />
-                    </div>
-                    <div className="ml-4">
-                      <div>{data.pname}</div>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-          </div>
-        )}
+      <div className="py-10 flex justify-center">
+        <div className="w-6 h-6 border-2 border-stone-200 border-t-orange-500 rounded-full animate-spin" />
       </div>
     );
   }
-}
+
+  if (!results || results.length === 0) {
+    return (
+      <div className="py-10 text-center text-sm text-stone-400">
+        검색결과가 없습니다.
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-h-96 overflow-y-auto divide-y divide-stone-50">
+      {results.map((data) => (
+        <Link
+          key={data.pno}
+          to={`/products/read/${data.pno}`}
+          onClick={onClose}
+          className="flex items-center gap-4 px-4 py-3 hover:bg-orange-50/60 transition-colors group"
+        >
+          <div className="w-14 h-14 flex-shrink-0 rounded-xl overflow-hidden bg-stone-100">
+            <img
+              src={
+                data.imageList?.length > 0
+                  ? getProductImageUrl(data.imageList[0].fileName)
+                  : "/img/no-image.jpg"
+              }
+              alt={data.pname}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-stone-800 group-hover:text-orange-500 transition-colors truncate">
+              {data.pname}
+            </p>
+            {data.price && (
+              <p className="text-xs text-stone-400 mt-0.5">
+                {Number(data.price).toLocaleString("ko-KR")}원
+              </p>
+            )}
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+};
 
 export default SearchDataList;
