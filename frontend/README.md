@@ -1,3 +1,26 @@
+# BelleAnge 프론트엔드 (React)
+
+> 벨앙주 쇼핑몰의 React SPA 프론트엔드입니다.
+> **포트**: `3000` | **스택**: React 18 + Tailwind CSS + Recoil + React Query
+
+---
+
+## 변경 이력
+
+| 날짜 | 버전 | 내용 |
+|------|------|------|
+| 2026-04-27 | v0.3.0 | 상품 상세페이지(`ReadComponent`) 전면 개선 |
+| | | - 캐러셀: DOM 직접 조작 → CSS `translateX` 방식으로 교체 (dot 클릭 버그 수정) |
+| | | - 이미지 영역: `aspect-square` 고정 비율 적용 (레이아웃 흔들림 제거) |
+| | | - 썸네일 네비게이션 추가 (이미지 2장 이상 시 하단 표시) |
+| | | - 모바일/태블릿/데스크탑 3단계 반응형 여백·타이포 세분화 |
+| | | - 구매 버튼 인터랙션 개선 (호버 시 오렌지 전환) |
+| | | - `ReadComponent.css` Tailwind로 대체 정리 |
+| 2024-04-xx | v0.2.0 | 전체 디자인 시스템 리팩토링 — 브랜드 컬러(orange/stone) Tailwind 통일 |
+| 2024-05-xx | v0.1.0 | 프로젝트 초기 개발 완료 |
+
+---
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).

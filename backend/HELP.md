@@ -1,3 +1,20 @@
+# BelleAnge 백엔드 (Spring Boot)
+
+> 벨앙주 쇼핑몰의 REST API 서버입니다.
+> **포트**: `8081` | **DB**: MariaDB (`bootex`) | **인증**: JWT + Kakao OAuth2
+
+---
+
+## 변경 이력
+
+| 날짜 | 내용 |
+|------|------|
+| 2026-04-27 | `malldbuser` DB 권한 문제 확인 — `GRANT ALL PRIVILEGES ON bootex.*` 필요 |
+| 2024-05-xx | 프로젝트 초기 개발 완료 (상품/회원/주문/리뷰/문의/공지/이벤트 API) |
+| 2024-03-xx | Spring Boot 3.2.5 + Spring Security + JWT 기반 프로젝트 세팅 |
+
+---
+
 # Getting Started
 
 ### Reference Documentation
