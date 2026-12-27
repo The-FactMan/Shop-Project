@@ -3,17 +3,27 @@ package com.belleange.mall.util;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.time.ZonedDateTime;
 import java.util.Date;
 import java.util.Map;
 
+@Component
 @Log4j2
 public class JWTUtil {
 
   // JWT 서명에 사용되는 키 (이 키는 토큰의 서명을 검증하는 데 사용됩니다.)
-  private static String key = "1234567890123456789012345678901234567890"; // 해더, 페이로드, 시그니처 중에 시그니처에 해당하는 부분
+  private static String key; // 해더, 페이로드, 시그니처 중에 시그니처에 해당하는 부분
+
+  // 토큰 메서드를 static으로 부르는 곳이 많아, 서버가 시작될 때 static 필드에 키를 채운다
+  public JWTUtil(@Value("${com.belleange.jwt.secret}") String secret) {
+    Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)); // 32바이트보다 짧으면 예외가 나서 서버가 시작되지 않는다
+    JWTUtil.key = secret;
+  }
 
   // JWT 토큰 생성 메서드
   public static String generateToken(Map<String, Object> valueMap, int min) {

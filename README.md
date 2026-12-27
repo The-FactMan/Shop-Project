@@ -108,14 +108,26 @@ MariaDB에서 아래와 같이 데이터베이스와 사용자를 생성합니�
 
 ```sql
 CREATE DATABASE finalpj;
-CREATE USER 'malldbuser'@'localhost' IDENTIFIED BY 'malldbuser';
+CREATE USER 'malldbuser'@'localhost' IDENTIFIED BY '사용할_비밀번호';
 GRANT ALL PRIVILEGES ON finalpj.* TO 'malldbuser'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
 ### 2. 백엔드 실행
 
+먼저 환경변수 세 개를 넣습니다. 없으면 서버가 시작되지 않습니다.
+
+| 변수명 | 설명 |
+|--------|------|
+| `DB_USERNAME` | 위에서 만든 DB 계정 |
+| `DB_PASSWORD` | 위에서 정한 DB 비밀번호 |
+| `JWT_SECRET` | 로그인 토큰 서명 키. 32자 이상의 임의 문자열 (예: `openssl rand -base64 32`로 생성) |
+
 ```bash
+export DB_USERNAME=malldbuser
+export DB_PASSWORD='사용할_비밀번호'
+export JWT_SECRET='생성한_키'
+
 cd backend
 ./gradlew bootRun
 # 서버가 http://localhost:8081 에서 실행됩니다
@@ -142,7 +154,7 @@ npm start
 
 ## 환경변수 안내
 
-프론트엔드는 `.env` 파일로 민감한 정보를 관리합니다.
+백엔드 환경변수는 위 "백엔드 실행"에 있습니다. 프론트엔드는 `.env` 파일로 민감한 정보를 관리합니다.
 
 | 변수명 | 설명 | 예시 |
 |--------|------|------|
