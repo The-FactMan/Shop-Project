@@ -148,7 +148,7 @@ public class OrderServiceImpl implements OrderService {
                 ProductImages productImages = productRepository.selectOrderImg(
                         orderItem.getProduct().getPno());
                 OrderItemDTO orderItemDTO =
-                        new OrderItemDTO(orderItem, productImages.getFileName());
+                        new OrderItemDTO(orderItem, productImages == null ? null : productImages.getFileName());
                 orderHistDTO.addOrderItemDto(orderItemDTO);
             }
             orderHistDTOs.add(orderHistDTO);

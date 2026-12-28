@@ -51,7 +51,7 @@ const JoinComponent = () => {
 
     if (!joinParam.email) {
       newErrors.email = "이메일을 입력해주세요.";
-    } else if (!/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(joinParam.email)) {
+    } else if (!/^\w+([.-]\w+)*@\w+([.-]\w+)*\.\w{2,}$/.test(joinParam.email)) {
       newErrors.email = "올바른 이메일 형식이 아닙니다.";
     }
 

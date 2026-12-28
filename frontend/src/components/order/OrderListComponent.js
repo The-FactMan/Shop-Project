@@ -190,11 +190,17 @@ const OrderListComponent = () => {
                   <div className="px-6 py-4 divide-y divide-stone-50">
                     {visibleItems.map((item, index) => (
                       <div key={index} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-                        <img
-                          src={getProductImageUrl(item.uploadFileNames)}
-                          alt={item.pname}
-                          className="h-16 w-16 rounded-xl object-cover bg-stone-100 flex-shrink-0"
-                        />
+                        {item.uploadFileNames ? (
+                          <img
+                            src={getProductImageUrl(item.uploadFileNames)}
+                            alt={item.pname}
+                            className="h-16 w-16 rounded-xl object-cover bg-stone-100 flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="h-16 w-16 rounded-xl bg-stone-100 flex-shrink-0 flex items-center justify-center text-stone-300 text-xs">
+                            이미지 없음
+                          </div>
+                        )}
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-stone-800 truncate">{item.pname}</p>
                           <p className="text-xs text-stone-400 mt-0.5">수량: {item.count}개</p>

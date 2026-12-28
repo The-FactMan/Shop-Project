@@ -155,6 +155,14 @@ public class PaymentTests extends ApiTestSupport {
     }
 
     @Test
+    @DisplayName("사진 없는 상품을 주문해도 주문 내역이 열린다")
+    void orderWithoutImage() {
+        pno = productRepository.save(Product.builder().pname("사진 없음").price(10000).stockNumber(10).build()).getPno();
+        assertEquals(200, confirm(order(1).getBody(), 13000, "key-noimage", token));
+        assertEquals(1, orders().size());
+    }
+
+    @Test
     @DisplayName("재고보다 많거나 0개 이하면 주문할 수 없다")
     void invalidCount() {
         assertEquals(400, order(11).getStatusCode().value());
