@@ -33,14 +33,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("update Product p set p.delFlag = :flag where p.pno = :pno")
     void updateToDelete(@Param("pno") Long pno, @Param("flag") boolean flag);
 
-    @Query("select p, pi from Product p left join p.imageList pi where (pi.ord = 0 OR pi.ord = 1) and p.delFlag = false and p.cno = 1")
-    Page<Object[]> selectListcno1(Pageable pageable);
+    @Query("select p from Product p where p.imageList is not empty and p.delFlag = false and p.cno = 1")
+    Page<Product> selectListcno1(Pageable pageable);
 
-    @Query("select p, pi from Product p left join p.imageList pi where (pi.ord = 0 OR pi.ord = 1) and p.delFlag = false and p.cno = 2")
-    Page<Object[]> selectListcno2(Pageable pageable);
+    @Query("select p from Product p where p.imageList is not empty and p.delFlag = false and p.cno = 2")
+    Page<Product> selectListcno2(Pageable pageable);
 
-    @Query("select p, pi from Product p left join p.imageList pi where (pi.ord = 0 OR pi.ord = 1) and p.delFlag = false and (p.cno = 1 Or p.cno=2)")
-    Page<Object[]> selectListAll(Pageable pageable);
+    @Query("select p from Product p where p.imageList is not empty and p.delFlag = false and (p.cno = 1 Or p.cno=2)")
+    Page<Product> selectListAll(Pageable pageable);
 
     @Query("select p from Product p left join p.imageList pi  where p.delFlag = false")
     Page<Product> selectListWitAll(Pageable pageable);

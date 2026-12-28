@@ -125,6 +125,7 @@ const ModifyComponent = () => {
       })
       .catch((error) => {
         console.error("Modify failed:", error);
+        setErrors({ submit: "회원정보를 수정하지 못했습니다. 잠시 후 다시 시도해주세요." });
         setFetching(false);
       });
   };
@@ -302,6 +303,9 @@ const ModifyComponent = () => {
 
             {/* 수정 버튼 */}
             <div className="pt-2">
+              {errors.submit && (
+                <p role="alert" className="mb-3 text-xs text-red-500">{errors.submit}</p>
+              )}
               <button
                 type="submit"
                 className="w-full rounded-xl bg-stone-900 py-3 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"

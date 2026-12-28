@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import FetchingModal from "../common/FetchingModal";
+import PageComponent from "../common/PageComponent";
 import { getOrder, postCancel } from "../../api/orderApi";
 import useCustomLogin from "../../hooks/useCustomLogin";
 import { getProductImageUrl } from "../../api/productApi";
@@ -8,8 +9,8 @@ import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/20/solid";
 
 const statusLabel = (status) => {
   const map = {
-    ORDERED: "주문완료",
-    CANCELED: "취소됨",
+    ORDER: "주문완료",
+    CANCEL: "취소됨",
     SHIPPED: "배송중",
     DELIVERED: "배송완료",
   };
@@ -17,7 +18,7 @@ const statusLabel = (status) => {
 };
 
 const statusColor = (status) => {
-  if (status === "CANCELED") return "text-red-500 bg-red-50";
+  if (status === "CANCEL") return "text-red-500 bg-red-50";
   if (status === "DELIVERED") return "text-green-600 bg-green-50";
   if (status === "SHIPPED") return "text-blue-600 bg-blue-50";
   return "text-orange-600 bg-orange-50";
@@ -31,9 +32,24 @@ const formatDate = (dateString) => {
 const formatPrice = (price) =>
   Number(price).toLocaleString("ko-KR");
 
+// 서버의 쪽 정보(0부터 시작)를 PageComponent가 쓰는 모양(1부터 시작, 10쪽씩)으로 바꾼다
+const toPageData = ({ number, totalPages }) => {
+  const start = Math.floor(number / 10) * 10 + 1;
+  const end = Math.min(start + 9, totalPages);
+  return {
+    current: number + 1,
+    pageNumList: Array.from({ length: end - start + 1 }, (_, i) => start + i),
+    prev: start > 1,
+    prevPage: start - 1,
+    next: end < totalPages,
+    nextPage: end + 1,
+  };
+};
+
 const OrderListComponent = () => {
   const { isLogin, loginState } = useCustomLogin();
-  const { page, size } = { page: 0, size: 4 };
+  const [page, setPage] = useState(0);
+  const size = 4;
   const queryClient = useQueryClient();
   const [expandedOrders, setExpandedOrders] = useState({});
   const [toast, setToast] = useState(null);
@@ -132,12 +148,14 @@ const OrderListComponent = () => {
                         {statusLabel(order.orderStatus)}
                       </span>
                     </div>
-                    <button
-                      className="text-xs font-medium text-stone-400 hover:text-red-500 transition-colors border border-stone-200 rounded-lg px-3 py-1.5 hover:border-red-200"
-                      onClick={() => handleCancelOrder(order.orderId)}
-                    >
-                      주문 취소
-                    </button>
+                    {order.orderStatus !== "CANCEL" && (
+                      <button
+                        className="text-xs font-medium text-stone-400 hover:text-red-500 transition-colors border border-stone-200 rounded-lg px-3 py-1.5 hover:border-red-200"
+                        onClick={() => handleCancelOrder(order.orderId)}
+                      >
+                        주문 취소
+                      </button>
+                    )}
                   </div>
 
                   {/* 주문 정보 */}
@@ -212,6 +230,13 @@ const OrderListComponent = () => {
               );
             })}
         </div>
+
+        {data && data.totalPages > 1 && (
+          <PageComponent
+            serverData={toPageData(data)}
+            movePage={({ page }) => setPage(page - 1)}
+          />
+        )}
       </div>
     </div>
   );

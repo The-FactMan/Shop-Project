@@ -34,6 +34,7 @@ dependencies {
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'com.h2database:h2' // 테스트가 실제 DB를 건드리지 않게 메모리 DB를 쓴다
     implementation 'org.modelmapper:modelmapper:3.2.0'
 
     // Spring Boot Starter Security

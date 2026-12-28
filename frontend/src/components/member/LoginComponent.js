@@ -88,14 +88,9 @@ const LoginComponent = () => {
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="pw" className="block text-sm font-medium text-stone-700">
-                비밀번호
-              </label>
-              <Link to="#" className="text-xs font-medium text-orange-500 hover:text-orange-400 transition-colors">
-                비밀번호 찾기
-              </Link>
-            </div>
+            <label htmlFor="pw" className="block text-sm font-medium text-stone-700 mb-1.5">
+              비밀번호
+            </label>
             <input
               id="pw"
               name="pw"

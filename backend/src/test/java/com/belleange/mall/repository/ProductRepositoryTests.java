@@ -1,6 +1,5 @@
 package com.belleange.mall.repository;
 
-import java.util.Arrays;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -99,9 +98,9 @@ public class ProductRepositoryTests {
 
         //org.springframework.data.domain 패키지
         Pageable pageable = PageRequest.of(0, 10, Sort.by("pno").descending());
-        Page<Object[]> result = productRepository.selectListcno1(pageable);
+        Page<Product> result = productRepository.selectListcno1(pageable);
         //java.util
-        result.getContent().forEach(arr -> log.info(Arrays.toString(arr)));
+        result.getContent().forEach(product -> log.info(product));
     }
 
     @Test
@@ -109,9 +108,9 @@ public class ProductRepositoryTests {
 
         //org.springframework.data.domain 패키지
         Pageable pageable = PageRequest.of(0, 10, Sort.by("pno").descending());
-        Page<Object[]> result = productRepository.selectListcno2(pageable);
+        Page<Product> result = productRepository.selectListcno2(pageable);
         //java.util
-        result.getContent().forEach(arr -> log.info(Arrays.toString(arr)));
+        result.getContent().forEach(product -> log.info(product));
     }
 
     @Transactional

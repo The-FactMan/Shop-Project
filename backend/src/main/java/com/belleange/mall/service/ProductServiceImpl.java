@@ -1,12 +1,9 @@
 package com.belleange.mall.service;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -33,156 +30,52 @@ import lombok.extern.log4j.Log4j2;
 public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository; // ProductService를 위한 ProductRepository 주입
 
-    // 페이지네이션 및 상품 목록 조회 메서드
     @Override
     public PageResponseDTO<ProductDTO> getListCnoOne(PageRequestDTO pageRequestDTO) {
-        log.info("getListCnoSet.........");
-
-        // 페이지 요청 정보를 기반으로 페이지네이션 설정
-        Pageable pageable = PageRequest.of(
-                pageRequestDTO.getPage() - 1,
-                pageRequestDTO.getSize(),
-                Sort.by("pno").descending()
-        );
-        // 상품 목록 조회
-        Page<Object[]> result = productRepository.selectListcno1(pageable);
-        log.info(result);
-
-        // 조회 결과를 DTO로 변환하면서 중복 제거 및 이미지 파일명 리스트 관리
-        Map<Long, ProductDTO> productsMap = new HashMap<>();
-        result.forEach(arr -> {
-            Product product = (Product) arr[0];
-            ProductImages productImages = (ProductImages) arr[1];
-
-            ProductDTO productDTO = productsMap.getOrDefault(product.getPno(), ProductDTO.builder()
-                    .pno(product.getPno())
-                    .pname(product.getPname())
-                    .pdesc(product.getPdesc())
-                    .price(product.getPrice())
-                    .cno(product.getCno())
-                    .stockNumber(product.getStockNumber())
-                    .uploadFileNames(new ArrayList<>())
-                    .uploadDfileNames(new ArrayList<>())
-                    .build());
-
-            if (productImages.getFileName() != null) {
-                productDTO.getUploadFileNames().add(productImages.getFileName());
-            }
-            if (productImages.getDfileName() != null) {
-                productDTO.getUploadDfileNames().add(productImages.getDfileName());
-            }
-
-            productsMap.put(product.getPno(), productDTO);
-        });
-
-        List<ProductDTO> dtoList = new ArrayList<>(productsMap.values());
-        long totalCount = result.getTotalElements();
-
-        return PageResponseDTO.<ProductDTO>withAll()
-                .dtoList(dtoList)
-                .totalCount(totalCount)
-                .pageRequestDTO(pageRequestDTO)
-                .build();
+        return toPageResponse(productRepository.selectListcno1(newestFirst(pageRequestDTO)), pageRequestDTO);
     }
 
     @Override
     public PageResponseDTO<ProductDTO> getListCnoSet(PageRequestDTO pageRequestDTO) {
-        log.info("getListCnoSet.........");
-
-        // 페이지 요청 정보를 기반으로 페이지네이션 설정
-        Pageable pageable = PageRequest.of(
-                pageRequestDTO.getPage() - 1,
-                pageRequestDTO.getSize(),
-                Sort.by("pno").descending()
-        );
-
-        // 상품 목록 조회
-        Page<Object[]> result = productRepository.selectListcno2(pageable);
-        log.info(result);
-
-        // 조회 결과를 DTO로 변환하면서 중복 제거 및 이미지 파일명 리스트 관리
-        Map<Long, ProductDTO> productsMap = new HashMap<>();
-        result.forEach(arr -> {
-            Product product = (Product) arr[0];
-            ProductImages productImages = (ProductImages) arr[1];
-
-            ProductDTO productDTO = productsMap.getOrDefault(product.getPno(), ProductDTO.builder()
-                    .pno(product.getPno())
-                    .pname(product.getPname())
-                    .pdesc(product.getPdesc())
-                    .price(product.getPrice())
-                    .cno(product.getCno())
-                    .stockNumber(product.getStockNumber())
-                    .uploadFileNames(new ArrayList<>())
-                    .uploadDfileNames(new ArrayList<>())
-                    .build());
-
-            if (productImages.getFileName() != null) {
-                productDTO.getUploadFileNames().add(productImages.getFileName());
-            }
-            if (productImages.getDfileName() != null) {
-                productDTO.getUploadDfileNames().add(productImages.getDfileName());
-            }
-
-            productsMap.put(product.getPno(), productDTO);
-        });
-
-        List<ProductDTO> dtoList = new ArrayList<>(productsMap.values());
-        long totalCount = result.getTotalElements();
-
-        return PageResponseDTO.<ProductDTO>withAll()
-                .dtoList(dtoList)
-                .totalCount(totalCount)
-                .pageRequestDTO(pageRequestDTO)
-                .build();
+        return toPageResponse(productRepository.selectListcno2(newestFirst(pageRequestDTO)), pageRequestDTO);
     }
 
     @Override
     public PageResponseDTO<ProductDTO> getListAll(PageRequestDTO pageRequestDTO) {
-        log.info("getListCnoAll.........");
+        return toPageResponse(productRepository.selectListAll(newestFirst(pageRequestDTO)), pageRequestDTO);
+    }
 
-        // 페이지 요청 정보를 기반으로 페이지네이션 설정
-        Pageable pageable = PageRequest.of(
+    private Pageable newestFirst(PageRequestDTO pageRequestDTO) {
+        return PageRequest.of(
                 pageRequestDTO.getPage() - 1,
                 pageRequestDTO.getSize(),
                 Sort.by("pno").descending()
         );
+    }
 
-        // 상품 목록 조회
-        Page<Object[]> result = productRepository.selectListAll(pageable);
-        // 조회 결과를 DTO로 변환하면서 중복 제거 및 이미지 파일명 리스트 관리
-        Map<Long, ProductDTO> productsMap = new HashMap<>();
-        result.forEach(arr -> {
-            Product product = (Product) arr[0];
-            ProductImages productImages = (ProductImages) arr[1];
+    private PageResponseDTO<ProductDTO> toPageResponse(Page<Product> result, PageRequestDTO pageRequestDTO) {
+        List<ProductDTO> dtoList = result.stream().map(product -> {
+            // 목록 화면은 대표 사진과 마우스를 올렸을 때 보일 사진, 두 장만 쓴다
+            List<ProductImages> images = product.getImageList().stream()
+                    .filter(image -> image.getOrd() <= 1)
+                    .sorted(Comparator.comparingInt(ProductImages::getOrd))
+                    .toList();
 
-            ProductDTO productDTO = productsMap.getOrDefault(product.getPno(), ProductDTO.builder()
+            return ProductDTO.builder()
                     .pno(product.getPno())
                     .pname(product.getPname())
                     .pdesc(product.getPdesc())
                     .price(product.getPrice())
                     .cno(product.getCno())
                     .stockNumber(product.getStockNumber())
-                    .uploadFileNames(new ArrayList<>())
-                    .uploadDfileNames(new ArrayList<>())
-                    .build());
-
-            if (productImages.getFileName() != null) {
-                productDTO.getUploadFileNames().add(productImages.getFileName());
-            }
-            if (productImages.getDfileName() != null) {
-                productDTO.getUploadDfileNames().add(productImages.getDfileName());
-            }
-
-            productsMap.put(product.getPno(), productDTO);
-        });
-
-        List<ProductDTO> dtoList = new ArrayList<>(productsMap.values());
-        long totalCount = result.getTotalElements();
+                    .uploadFileNames(images.stream().map(ProductImages::getFileName).filter(Objects::nonNull).toList())
+                    .uploadDfileNames(images.stream().map(ProductImages::getDfileName).filter(Objects::nonNull).toList())
+                    .build();
+        }).toList();
 
         return PageResponseDTO.<ProductDTO>withAll()
                 .dtoList(dtoList)
-                .totalCount(totalCount)
+                .totalCount(result.getTotalElements())
                 .pageRequestDTO(pageRequestDTO)
                 .build();
     }

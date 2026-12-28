@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 
 import com.belleange.mall.domain.Member;
 import com.belleange.mall.domain.Order;
@@ -12,6 +13,8 @@ import com.belleange.mall.domain.OrderStatus;
 import com.belleange.mall.domain.Product;
 import com.belleange.mall.domain.ProductSellStatus;
 import com.belleange.mall.dto.OrderDTO;
+import com.belleange.mall.dto.OrderReadyDTO;
+import com.belleange.mall.dto.PaymentConfirmDTO;
 import com.belleange.mall.repository.MemberRepository;
 import com.belleange.mall.repository.OrderRepository;
 import com.belleange.mall.repository.ProductRepository;
@@ -29,6 +32,8 @@ import lombok.extern.log4j.Log4j2;
 @Log4j2
 public class OrderServiceTests {
     
+        @MockBean // 토스 서버를 실제로 부르지 않는다
+        private TossPaymentClient tossPaymentClient;
         @Autowired
         private OrderService orderService;
 
@@ -92,8 +97,9 @@ public class OrderServiceTests {
             log.info("orderDTO================================== : " + orderDTO.getCount());
             log.info("orderDTO================================== : " + orderDTO.getProductPno());
 
-            Long orderEmail = orderService.order(orderDTO, member.getEmail());
-            Order order = orderRepository.findById(orderEmail)
+            OrderReadyDTO ready = orderService.order(orderDTO, member.getEmail());
+
+            Order order = orderRepository.findByPaymentOrderIdForUpdate(ready.getOrderId())
             .orElseThrow(EntityNotFoundException::new);
 
             List<OrderItem> orderItems = order.getOrderItems();
@@ -112,11 +118,18 @@ public class OrderServiceTests {
         OrderDTO orderDTO = new OrderDTO();
         orderDTO.setCount(10);
         orderDTO.setProductPno(product.getPno());
-        Long orderId = orderService.order(orderDTO, member.getEmail());
-
-        Order order = orderRepository.findById(orderId)
+        OrderReadyDTO ready = orderService.order(orderDTO, member.getEmail());
+        Order order = orderRepository.findByPaymentOrderIdForUpdate(ready.getOrderId())
                     .orElseThrow(EntityNotFoundException::new);
-        orderService.cancelOrder(orderId);
+
+        PaymentConfirmDTO confirmDTO = new PaymentConfirmDTO();
+        confirmDTO.setOrderId(ready.getOrderId());
+        confirmDTO.setAmount(ready.getAmount());
+        confirmDTO.setPaymentKey("test-payment-key");
+        orderService.confirmPayment(confirmDTO, member.getEmail());
+        assertEquals(90, product.getStockNumber());
+
+        orderService.cancelOrder(order.getId(), member.getEmail());
 
         assertEquals(OrderStatus.CANCEL, order.getOrderStatus());
         assertEquals(100, product.getStockNumber());
