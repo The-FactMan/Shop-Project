@@ -159,7 +159,7 @@ const OrderListComponent = () => {
                   </div>
 
                   {/* 주문 정보 */}
-                  <div className="px-6 py-4 grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm border-b border-stone-50">
+                  <div className="px-6 py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 text-sm border-b border-stone-50">
                     <div className="flex gap-2">
                       <span className="text-stone-400 w-20 flex-shrink-0">주문일</span>
                       <span className="text-stone-700">{formatDate(order.orderDate)}</span>
@@ -172,14 +172,14 @@ const OrderListComponent = () => {
                       <span className="text-stone-400 w-20 flex-shrink-0">연락처</span>
                       <span className="text-stone-700">{order.tel}</span>
                     </div>
-                    <div className="flex gap-2 col-span-2">
+                    <div className="flex gap-2 sm:col-span-2">
                       <span className="text-stone-400 w-20 flex-shrink-0">배송지</span>
                       <span className="text-stone-700">
                         {order.deliveryAddress} {order.detailAddress}
                       </span>
                     </div>
                     {order.dmemo && (
-                      <div className="flex gap-2 col-span-2">
+                      <div className="flex gap-2 sm:col-span-2">
                         <span className="text-stone-400 w-20 flex-shrink-0">배송메모</span>
                         <span className="text-stone-700">{order.dmemo}</span>
                       </div>
