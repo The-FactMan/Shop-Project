@@ -30,4 +30,10 @@ public class AskDTO {
 
 //    private int view;
 
+    // 작성자 이메일을 abc***처럼 앞부분만 남긴다. 짧은 아이디가 다 드러나지 않게 절반까지만 보여 준다
+    public void maskWriter() {
+        String id = writer.split("@")[0];
+        writer = id.substring(0, Math.min(3, id.length() / 2)) + "***";
+    }
+
 }

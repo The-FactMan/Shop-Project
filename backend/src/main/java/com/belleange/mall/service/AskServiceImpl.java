@@ -73,6 +73,7 @@ public class AskServiceImpl implements AskService {
         List<AskDTO> dtoList = result.stream()
                 .map(ask -> {
                     AskDTO askDTO = AskTodto(ask);
+                    askDTO.maskWriter();
                     if (askDTO.isSecret()) {
                         askDTO.setText(null); // 목록은 누구나 보므로 비밀글 본문은 뺀다
                     }

@@ -41,8 +41,11 @@ public class AskController {
     @GetMapping("/{ano}")
     public AskDTO get(@PathVariable(name = "ano") Long ano, Authentication authentication) {
         AskDTO askDTO = askService.get(ano);
-        if (askDTO.isSecret() && !LoginUser.canManage(authentication, askDTO.getWriter())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "비밀글은 작성자와 관리자만 볼 수 있습니다.");
+        if (!LoginUser.canManage(authentication, askDTO.getWriter())) {
+            if (askDTO.isSecret()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "비밀글은 작성자와 관리자만 볼 수 있습니다.");
+            }
+            askDTO.maskWriter();
         }
         return askDTO;
     }

@@ -83,6 +83,20 @@ public class PermissionTests extends ApiTestSupport {
     }
 
     @Test
+    @DisplayName("문의 작성자 이메일은 본인과 관리자에게만 다 보인다")
+    void maskWriter() {
+        Object ano = call(HttpMethod.POST, "/api/ask/register", Map.of("title", "공개", "text", "내용"), ownerToken).getBody().get("ANO");
+        String path = "/api/ask/" + ano;
+        String masked = owner.substring(0, 3) + "***";
+
+        assertFalse(restTemplate.getForObject("/api/ask/list", String.class).contains("@"));
+        assertEquals(masked, call(HttpMethod.GET, path, null, null).getBody().get("writer"));
+        assertEquals(masked, call(HttpMethod.GET, path, null, otherToken).getBody().get("writer"));
+        assertEquals(owner, call(HttpMethod.GET, path, null, ownerToken).getBody().get("writer"));
+        assertEquals(owner, call(HttpMethod.GET, path, null, token(newMember(MemberRole.ADMIN))).getBody().get("writer"));
+    }
+
+    @Test
     @DisplayName("남의 후기는 고치거나 지울 수 없고, 번호를 넣어 등록해도 덮이지 않는다")
     void review() {
         Map<String, Object> body = new HashMap<>(Map.of("pno", 1, "grade", 5, "reviewContent", "좋아요"));

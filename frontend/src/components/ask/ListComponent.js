@@ -1,9 +1,7 @@
 import useCustomMove from "../../hooks/useCustomMove";
 import PageComponent from "../common/PageComponent";
-import signinState from "../../atoms/signinState";
-import { useRecoilValue } from "recoil";
 import { useEffect, useState } from "react";
-import { getList } from "../../api/askApi";
+import { getList, getOne } from "../../api/askApi";
 import { LockClosedIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
 
 const initState = {
@@ -31,7 +29,6 @@ const ListComponent = () => {
   const { page, size, refresh, moveToList, moveToRead } = useCustomMove();
   const [serverData, setServerData] = useState(initState);
   const [notice, setNotice] = useState("");
-  const userInfo = useRecoilValue(signinState);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -40,18 +37,18 @@ const ListComponent = () => {
     });
   }, [page, size, refresh]);
 
-  const isAdminOrManager =
-    Array.isArray(userInfo.roleNames) &&
-    (userInfo.roleNames.includes("ADMIN") || userInfo.roleNames.includes("MANAGER"));
-
   const handleClickAsk = (ano) => {
     const selectPost = serverData.dtoList.find((post) => post.ano === ano);
-    const isWriter = !!userInfo.email && userInfo.email === selectPost?.writer;
-    if (!selectPost?.secret || isWriter || isAdminOrManager) {
+    if (!selectPost?.secret) {
       moveToRead(ano);
-    } else {
-      setNotice("비밀글은 작성자와 관리자만 볼 수 있습니다.");
+      return;
     }
+    // 목록에는 작성자가 가려져 오므로, 비밀글을 볼 수 있는지는 서버에 물어본다
+    getOne(ano)
+      .then(() => moveToRead(ano))
+      .catch((error) =>
+        setNotice(error.response?.data?.msg || "문의를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
+      );
   };
 
   return (
