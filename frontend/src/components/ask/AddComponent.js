@@ -8,7 +8,7 @@ import { useRecoilValue } from "recoil";
 const initState = {
   title: "",
   text: "",
-  password: "",
+  secret: false,
   writer: "",
   regDate: "",
   modDate: "",
@@ -125,21 +125,18 @@ const AddComponent = () => {
             {errors.text && <p className="mt-1.5 text-xs text-red-500">{errors.text}</p>}
           </div>
 
-          {/* 비밀번호 */}
-          <div>
-            <label className="block text-sm font-medium text-stone-700 mb-1.5">
-              비밀번호
-              <span className="ml-2 text-xs text-stone-400 font-normal">입력 시 비밀글로 등록됩니다</span>
-            </label>
+          {/* 비밀글 */}
+          <label className="flex items-center gap-2 text-sm text-stone-700 cursor-pointer">
             <input
-              name="password"
-              type="password"
-              value={ask.password}
-              placeholder="비밀번호 (선택)"
-              onChange={handleChangeAsk}
-              className="block w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-stone-900 text-sm placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-400 transition-colors"
+              name="secret"
+              type="checkbox"
+              checked={ask.secret}
+              onChange={(e) => setAsk((prev) => ({ ...prev, secret: e.target.checked }))}
+              className="h-4 w-4 accent-orange-500"
             />
-          </div>
+            비밀글
+            <span className="text-xs text-stone-400">작성자와 관리자만 볼 수 있습니다</span>
+          </label>
 
           <p className="text-xs text-stone-400">
             <span className="text-red-400">*</span> 표시는 필수 입력 항목입니다.

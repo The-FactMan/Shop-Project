@@ -12,14 +12,12 @@ import org.springframework.stereotype.Service;
 
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.log4j.Log4j2;
 
 /**
  * CustomUSerDetailsService
  */
 
 @Service
-@Log4j2
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
 
@@ -29,13 +27,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        log.info("🔹 이메일로 사용자 검색: {}", username);
-
-
         Member member = memberRepository.getWithRoles(username);
-
-        log.info("🔹 검색된 사용자 정보: {}", member);
-
 
         if (member == null) {
             throw new UsernameNotFoundException("Not Found"); // member에서 넘어오는 값이 없으면 예외처리

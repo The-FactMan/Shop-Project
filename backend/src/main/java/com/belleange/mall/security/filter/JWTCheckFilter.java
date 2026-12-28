@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.belleange.mall.dto.MemberDTO;
 import com.belleange.mall.util.JWTUtil;
@@ -23,6 +24,9 @@ import lombok.extern.log4j.Log4j2;
 @Log4j2
 public class JWTCheckFilter extends OncePerRequestFilter {
 
+    private static final Set<String> PUBLIC_MEMBER_PATHS = Set.of(
+            "/api/member/login", "/api/member/join", "/api/member/refresh", "/api/member/kakao");
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
 
@@ -33,21 +37,12 @@ public class JWTCheckFilter extends OncePerRequestFilter {
 
         String path = request.getRequestURI();
 
-        log.info("check uri.............." + path);
 
 
-        // member관련 토큰 검사 안할거다///////////////////////////////////////
-
-        if (path.startsWith("/api/member")) {
+        // 로그인 전에 부르는 주소만 토큰 검사에서 뺀다. 회원 조회·수정은 로그인이 필요하다
+        if (PUBLIC_MEMBER_PATHS.contains(path)) {
             return true;
         }
-
-        if (path.startsWith("/api/member/")) {
-            return true;
-        }
-
-        // member관련 토큰 검사 안할거다.end///////////////////////////////////////
-
 
         // Ask관련 토큰 검사 안할거다///////////////////////////////////////
 
@@ -60,15 +55,10 @@ public class JWTCheckFilter extends OncePerRequestFilter {
             return true;
         }
 
+        // 공개 문의는 로그인 없이도 읽지만, 비밀글은 작성자인지 알아야 해서 토큰이 오면 검사한다
         if (path.matches("/api/ask/\\d+/?") && request.getMethod().equals("GET")) {
-            return true;
+            return request.getHeader("Authorization") == null;
         }
-
-        if (path.matches("/api/ask/\\d+/?/") && request.getMethod().equals("GET")) {
-            return true;
-        }
-
-
         // Ask관련 토큰 검사 안할거다.end///////////////////////////////////////
 
 
@@ -215,11 +205,9 @@ public class JWTCheckFilter extends OncePerRequestFilter {
             // JWTUtil을 사용하여 access token의 유효성을 검사하고, 토큰에 포함된 클레임(claim)들을 가져옴 (JSON 형식으로)
             Map<String, Object> claims = JWTUtil.validateToken(accessToken);
 
-            log.info("JWT claims: " + claims);
 
             // 클레임에서 사용자 정보 추출 (JSON 형식을 DTO 타입으로 변환하기 위함. 아직은 변환되지 않은 상태)
             String email = (String) claims.get("email");
-            String pw = (String) claims.get("pw");
             String nickname = (String) claims.get("nickname");
             String phone = (String) claims.get("phone");
             String birth = (String) claims.get("birth");
@@ -229,15 +217,13 @@ public class JWTCheckFilter extends OncePerRequestFilter {
             List<String> roleNames = (List<String>) claims.get("roleNames");
 
             // 사용자 정보를 MemberDTO 객체로 변환
-            MemberDTO memberDTO = new MemberDTO(email, pw, nickname, phone, birth, useraddress, detailaddress, social.booleanValue(), roleNames);
+            MemberDTO memberDTO = new MemberDTO(email, "", nickname, phone, birth, useraddress, detailaddress, social.booleanValue(), roleNames);
 
             log.info("-----------------------------------");
-            log.info(memberDTO);
-            log.info(memberDTO.getAuthorities());
 
             // 인증된 사용자 정보를 담은 토큰 만들기 (스프링 시큐리티가 이해할 수 있는 형식으로!)
             UsernamePasswordAuthenticationToken authenticationToken
-                    = new UsernamePasswordAuthenticationToken(memberDTO, pw, memberDTO.getAuthorities());
+                    = new UsernamePasswordAuthenticationToken(memberDTO, null, memberDTO.getAuthorities());
 
             // "이 사람 로그인 됐어!" 라고 시큐리티 컨텍스트에 등록해주기
             SecurityContextHolder.getContext().setAuthentication(authenticationToken);

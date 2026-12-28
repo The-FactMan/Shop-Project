@@ -7,16 +7,20 @@ import java.util.stream.Collectors;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
 @Getter
 @Setter
-@ToString
+@ToString(exclude = "pw")
 public class MemberDTO extends User {
 
     private String email;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) // 가입 때 받기만 하고 응답에는 넣지 않는다
     private String pw;
     private String nickname;
     private String phone;
@@ -45,13 +49,20 @@ public class MemberDTO extends User {
         this.roleNames = roleNames;
     }
 
+    // 부모 클래스(User)의 비밀번호가 응답에 섞여 나가지 않게 막는다
+    @Override
+    @JsonIgnore
+    public String getPassword() {
+        return super.getPassword();
+    }
+
+    @JsonIgnore
     public Map<String, Object> getClaims() {
 
         Map<String, Object> dataMap = new HashMap<>();
 
 
         dataMap.put("email", email);
-        dataMap.put("pw", pw);
         dataMap.put("nickname", nickname);
         dataMap.put("phone", phone);
         dataMap.put("birth", birth);

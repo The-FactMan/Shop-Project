@@ -107,6 +107,12 @@ const JoinComponent = () => {
       })
       .catch((error) => {
         console.error("Join failed:", error);
+        if (error.response?.status === 409) {
+          setErrors({ email: error.response.data.msg });
+          document.querySelector("input[name='email']")?.focus();
+        } else {
+          setErrors({ submit: "가입하지 못했습니다. 잠시 후 다시 시도해주세요." });
+        }
       })
       .finally(() => setFetching(false));
   };
@@ -234,6 +240,7 @@ const JoinComponent = () => {
               </span>
             </div>
             {errors.agreed && <p className="text-xs text-red-500">{errors.agreed}</p>}
+            {errors.submit && <p role="alert" className="text-xs text-red-500">{errors.submit}</p>}
 
             <button
               type="submit"

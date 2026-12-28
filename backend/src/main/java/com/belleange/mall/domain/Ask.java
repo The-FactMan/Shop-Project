@@ -11,7 +11,7 @@ import java.time.LocalDate;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@ToString
+@ToString(exclude = {"writer", "password"})
 @Table(name = "board_ask")
 public class Ask extends BaseEntity {
 
@@ -22,7 +22,7 @@ public class Ask extends BaseEntity {
     private String text; // 내용 // 수정가능
 
     @Column(nullable = true, length = 4) // null 가능 => null 일때 공개글
-    private String password; // 비밀번호 4자리로 있다면 비밀글, 없다면 공개글 설정
+    private String password; // 값이 있으면 비밀글. 예전 글에는 4자리 비밀번호가 들어 있고, 이제는 표시로만 쓴다
     // null 값을 위해 int 대신 Integer
     @ManyToOne(fetch = FetchType.LAZY) // 한 사람이 여러 질문
     @JoinColumn(name = "member_email")
@@ -38,5 +38,13 @@ public class Ask extends BaseEntity {
 
     public void changeTitle(String title) {
         this.title = title;
+    }
+
+    public boolean isSecret() {
+        return password != null && !password.isEmpty();
+    }
+
+    public void changeSecret(boolean secret) {
+        this.password = secret ? "Y" : null;
     }
 }

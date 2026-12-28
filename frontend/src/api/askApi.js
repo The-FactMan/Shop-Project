@@ -1,12 +1,15 @@
 import axios from "axios";
 import jwtAxios from "../util/jwtUtil";
 /* json 데이터 형식을 기본적으로 사용해 개발 분량이 적다는 장점으로 axios */
+import { getCookie } from "../util/cookieUtil";
 import { API_SERVER_HOST } from "./productApi";
 
 const prefix = `${API_SERVER_HOST}/api/ask`;
 
 export const getOne = async (ano) => {
-  const res = await axios.get(`${prefix}/${ano}`);
+  // 비밀글은 작성자인지 확인해야 해서, 로그인했으면 토큰을 함께 보낸다
+  const client = getCookie("member")?.accessToken ? jwtAxios : axios;
+  const res = await client.get(`${prefix}/${ano}`);
 
   return res.data;
 };

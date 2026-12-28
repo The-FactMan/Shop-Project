@@ -64,7 +64,6 @@ public class ReviewServiceImpl implements ReviewService {
         Review review = result.orElseThrow();
         log.info("4444444444444444444444444444444444" + result);
         ReviewDTO reviewDTO = entityToDto(review);
-        log.info("5555555555555555555555555555555555" + reviewDTO.toString());
         return reviewDTO;
     }
 
@@ -95,7 +94,6 @@ public class ReviewServiceImpl implements ReviewService {
 
     private Review dtoToEntity(ReviewDTO reviewDTO) {
         Review review = Review.builder()
-                .rno(reviewDTO.getRno())
                 .reviewContent(reviewDTO.getReviewContent())
                 .grade(reviewDTO.getGrade())
                 .member(Member.builder().email(reviewDTO.getEmail()).build())

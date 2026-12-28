@@ -10,7 +10,7 @@ const initState = {
   title: "",
   text: "",
   writer: "",
-  password: "",
+  secret: false,
   regDate: "",
   modDate: "",
 };
@@ -26,11 +26,19 @@ const formatDate = (dateString) => {
 
 const ReadComponent = ({ ano }) => {
   const [ask, setAsk] = useState(initState);
+  const [errorMsg, setErrorMsg] = useState("");
   const userInfo = useRecoilValue(signinState);
   const { moveToList, moveToModify } = useCustomMove();
 
   useEffect(() => {
-    getOne(ano).then((data) => setAsk(data));
+    getOne(ano)
+      .then((data) => {
+        setAsk(data);
+        setErrorMsg("");
+      })
+      .catch((error) =>
+        setErrorMsg(error.response?.data?.msg || "문의를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
+      );
   }, [ano]);
 
   const isAdminOrManager =
@@ -47,7 +55,7 @@ const ReadComponent = ({ ano }) => {
         <div className="border-b border-stone-200 pb-8 mb-8">
           <div className="mb-2">
             <span className="inline-flex items-center gap-1.5 bg-stone-100 text-stone-600 text-xs font-semibold px-3 py-1 rounded-full">
-              {ask.password && <LockClosedIcon className="w-3 h-3" />}
+              {ask.secret && <LockClosedIcon className="w-3 h-3" />}
               1:1 문의
             </span>
           </div>
@@ -61,7 +69,7 @@ const ReadComponent = ({ ano }) => {
         {/* 본문 */}
         <div className="min-h-[200px]">
           <p className="text-base text-stone-700 leading-8 whitespace-pre-wrap">
-            {ask.text}
+            {errorMsg || ask.text}
           </p>
         </div>
 

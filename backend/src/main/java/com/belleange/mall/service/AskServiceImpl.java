@@ -33,12 +33,8 @@ public class AskServiceImpl implements AskService {
     @Override
     public Long register(AskDTO askDTO) {
 
-        log.info("...... register1");
         Ask ask = dtoToAsk(askDTO);
-        log.info("...... register2");
         Ask result = askRepository.save(ask);
-        log.info(result);
-        log.info("...... register3");
         return result.getAno();
     }
 
@@ -56,6 +52,7 @@ public class AskServiceImpl implements AskService {
         Ask ask = result.orElseThrow();
         ask.changeTitle(askDTO.getTitle());
         ask.changeText(askDTO.getText());
+        ask.changeSecret(askDTO.isSecret());
         askRepository.save(ask);
     }
 
@@ -74,7 +71,13 @@ public class AskServiceImpl implements AskService {
         );
         Page<Ask> result = askRepository.findAll(pageable);
         List<AskDTO> dtoList = result.stream()
-                .map(ask -> AskTodto(ask))
+                .map(ask -> {
+                    AskDTO askDTO = AskTodto(ask);
+                    if (askDTO.isSecret()) {
+                        askDTO.setText(null); // 목록은 누구나 보므로 비밀글 본문은 뺀다
+                    }
+                    return askDTO;
+                })
                 .collect(Collectors.toList());
         long total = result.getTotalElements();
 
@@ -101,12 +104,11 @@ public class AskServiceImpl implements AskService {
 
     private Ask dtoToAsk(AskDTO askDTO) {
         Ask ask = Ask.builder()
-                .ano(askDTO.getAno())
                 .title(askDTO.getTitle())
                 .text(askDTO.getText())
-                .password(askDTO.getPassword())
                 .writer(Member.builder().email(askDTO.getWriter()).build())
                 .build();
+        ask.changeSecret(askDTO.isSecret());
         return ask;
     }
 
@@ -117,7 +119,7 @@ public class AskServiceImpl implements AskService {
                 .ano(ask.getAno())
                 .title(ask.getTitle())
                 .text(ask.getText())
-                .password(ask.getPassword())
+                .secret(ask.isSecret())
                 .writer(ask.getWriter().getEmail())
                 .regDate(ask.getRegDate())
                 .modDate(ask.getModDate())

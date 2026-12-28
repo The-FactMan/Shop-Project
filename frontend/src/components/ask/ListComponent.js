@@ -1,6 +1,5 @@
 import useCustomMove from "../../hooks/useCustomMove";
 import PageComponent from "../common/PageComponent";
-import PasswordCheckModal from "../common/PasswordCheckModal";
 import signinState from "../../atoms/signinState";
 import { useRecoilValue } from "recoil";
 import { useEffect, useState } from "react";
@@ -31,16 +30,13 @@ const formatDate = (dateString) => {
 const ListComponent = () => {
   const { page, size, refresh, moveToList, moveToRead } = useCustomMove();
   const [serverData, setServerData] = useState(initState);
-  const [listData, setListData] = useState(initState);
-  const [selectAno, setSelectAno] = useState(null);
-  const [show, setShow] = useState(false);
+  const [notice, setNotice] = useState("");
   const userInfo = useRecoilValue(signinState);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
     getList({ page, size }).then((data) => {
       setServerData(data);
-      setListData(data);
     });
   }, [page, size, refresh]);
 
@@ -50,29 +46,22 @@ const ListComponent = () => {
 
   const handleClickAsk = (ano) => {
     const selectPost = serverData.dtoList.find((post) => post.ano === ano);
-    if ((selectPost && !selectPost.password) || isAdminOrManager) {
+    const isWriter = !!userInfo.email && userInfo.email === selectPost?.writer;
+    if (!selectPost?.secret || isWriter || isAdminOrManager) {
       moveToRead(ano);
     } else {
-      setSelectAno(ano);
-      setShow(true);
+      setNotice("비밀글은 작성자와 관리자만 볼 수 있습니다.");
     }
   };
 
-  const onClose = () => setShow(false);
-
   return (
     <div className="bg-white min-h-screen w-full">
-      {show && (
-        <PasswordCheckModal
-          moveToRead={moveToRead}
-          listData={listData}
-          selectAno={selectAno}
-          show={show}
-          onClose={onClose}
-        />
-      )}
-
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10">
+        {notice && (
+          <div role="alert" className="mb-6 rounded-xl bg-orange-50 border border-orange-200 px-4 py-3 text-sm text-orange-700">
+            {notice}
+          </div>
+        )}
 
         {serverData.dtoList.length === 0 ? (
           <div className="py-20 text-center text-stone-400 text-sm">
@@ -98,7 +87,7 @@ const ListComponent = () => {
                 >
                   <span className="text-sm text-stone-400 text-center">{ask.ano}</span>
                   <span className="text-sm font-medium text-stone-800 group-hover:text-orange-500 transition-colors flex items-center gap-2 pl-2 min-w-0">
-                    {ask.password && (
+                    {ask.secret && (
                       <LockClosedIcon className="w-3.5 h-3.5 text-stone-400 flex-shrink-0" />
                     )}
                     <span className="truncate">{ask.title}</span>
@@ -123,7 +112,7 @@ const ListComponent = () => {
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 mb-1">
-                      {ask.password && (
+                      {ask.secret && (
                         <LockClosedIcon className="w-3.5 h-3.5 text-stone-400 flex-shrink-0" />
                       )}
                       <span className="text-sm font-medium text-stone-800 truncate">

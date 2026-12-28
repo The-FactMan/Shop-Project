@@ -9,19 +9,22 @@ import com.belleange.mall.repository.MemberRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.util.UriComponents;
-import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.server.ResponseStatusException;
 
 
 import java.io.PrintWriter;
-import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 
@@ -34,8 +37,19 @@ public class MemberServiceImpl implements MemberService {
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${com.belleange.kakao.app-id}")
+    private String kakaoAppId;
+
+    @Value("${com.belleange.kakao.api-url}")
+    private String kakaoApiUrl;
+
     @Override
     public String join(MemberDTO memberDTO) {
+
+        // 이메일이 기본 키라서, 확인 없이 저장하면 기존 회원을 덮어쓴다
+        if (memberRepository.existsByEmail(memberDTO.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
+        }
 
         // 우리가 지금까지 들고 다니던 DTO를 엔티티로 바꿔줄 거야!
         // dtoToEntity() 메서드를 호출하면 Member 타입으로 바뀐 값이 리턴되니까,
@@ -45,7 +59,6 @@ public class MemberServiceImpl implements MemberService {
         // result에 무조건 저장안하고, memberRepository.save(member); 이렇게만 선언해주어도 됨.
         // 하지만 그랬을때, 그에 맞게 return을 해줘야함. 없애던가 변경하던가
         Member result = memberRepository.save(member);
-        log.info("==============서비스임플입니다 지나가는지 테스트중 22222222222222222==========");
         return result.getEmail();
     }
 
@@ -103,26 +116,42 @@ public class MemberServiceImpl implements MemberService {
 
     private String getEmailFromKakaoAccessToken(String accessToken) {
 
-        String kakaoGetUserURL = "https://kapi.kakao.com/v2/user/me";
-
-        if (accessToken == null) {
-            throw new RuntimeException("Access Token is null");
+        if (kakaoAppId.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "카카오 로그인이 설정되지 않았습니다. (KAKAO_APP_ID)");
         }
 
-        RestTemplate restTemplate = new RestTemplate();
+        // 다른 앱에서 받은 토큰으로 우리 회원인 척 로그인하는 것을 막는다
+        Map<String, Object> tokenInfo = getFromKakao("/v1/user/access_token_info", accessToken);
+        if (!kakaoAppId.equals(String.valueOf(tokenInfo.get("app_id")))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이 사이트에서 받은 카카오 로그인이 아닙니다.");
+        }
+
+        Map<String, Object> body = getFromKakao("/v2/user/me", accessToken);
+        Map<?, ?> kakaoAccount = (Map<?, ?>) body.get("kakao_account");
+
+        // 인증되지 않은 이메일을 받아 주면 남의 이메일로 로그인할 수 있다
+        if (kakaoAccount == null || kakaoAccount.get("email") == null
+                || !Boolean.TRUE.equals(kakaoAccount.get("is_email_valid"))
+                || !Boolean.TRUE.equals(kakaoAccount.get("is_email_verified"))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "카카오 계정의 인증된 이메일이 필요합니다.");
+        }
+
+        return (String) kakaoAccount.get("email");
+    }
+
+    private Map<String, Object> getFromKakao(String path, String accessToken) {
 
         HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(String.valueOf(accessToken));
 
-        headers.add("Authorization", "Bearer " + accessToken);
-        headers.add("Content-Type", "application/x-www-form-urlencoded");
-
-        HttpEntity<String> entity = new HttpEntity<>(headers);
-        UriComponents uriBuilder = UriComponentsBuilder.fromHttpUrl(kakaoGetUserURL).build();
-        ResponseEntity<LinkedHashMap> response = restTemplate.exchange(uriBuilder.toString(), HttpMethod.GET, entity, LinkedHashMap.class);
-        LinkedHashMap<String, LinkedHashMap> bodyMap = response.getBody();
-        LinkedHashMap<String, String> kakaoAccount = bodyMap.get("kakao_account");
-
-        return kakaoAccount.get("email");
+        try {
+            return new RestTemplate().exchange(kakaoApiUrl + path, HttpMethod.GET, new HttpEntity<>(headers),
+                    new ParameterizedTypeReference<Map<String, Object>>() {}).getBody();
+        } catch (HttpClientErrorException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "카카오 로그인을 확인하지 못했습니다.", e);
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "카카오 서버에 연결하지 못했습니다.", e);
+        }
     }
 
 

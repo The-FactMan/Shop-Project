@@ -33,6 +33,9 @@ public class CartController {
     @PreAuthorize("#itemDTO.email == authentication.name") // 메소드 실행 전 인증된 사용자의 이메일과 DTO의 이메일이 일치해야 실행
     @PostMapping("/change") // POST 요청을 '/change' 경로로 매핑
     public List<CartItemListDTO> changeCart(@RequestBody CartItemDTO itemDTO) { // 장바구니 변경 요청 처리
+        if (itemDTO.getCino() != null) {
+            checkOwner(itemDTO.getCino(), itemDTO.getEmail());
+        }
         if (itemDTO.getCount() <= 0) { // 요청된 수량이 0 이하면 제거
             return cartService.remove(itemDTO.getCino()); // 제거 메소드 호출
         }
@@ -48,8 +51,15 @@ public class CartController {
 
     @PreAuthorize("hasAnyRole('ROLE_USER')") // 'ROLE_USER' 역할을 가진 사용자만 접근 가능
     @GetMapping("/{cino}") // GET 요청을 '/{cino}' 경로로 매핑, 여기서 'cino'는 URL 경로 변수
-    public List<CartItemListDTO> removeFromCart(@PathVariable("cino") Long cino) { // 특정 장바구니 아이템 제거 요청 처리
+    public List<CartItemListDTO> removeFromCart(@PathVariable("cino") Long cino, Principal principal) { // 특정 장바구니 아이템 제거 요청 처리
+        checkOwner(cino, principal.getName());
         return cartService.remove(cino); // 장바구니 아이템 번호로 제거 메소드 호출
+    }
+
+    private void checkOwner(Long cino, String email) {
+        if (!cartService.validateCartItem(cino, email)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내 장바구니에 있는 상품이 아닙니다.");
+        }
     }
 
     @PostMapping(value = "/orders")

@@ -16,7 +16,7 @@ public class AskDTO {
     private Long ano;
     private String title;
     private String text;
-    private String password;
+    private boolean secret; // 비밀글이면 작성자와 관리자만 본문을 볼 수 있다
     private String writer;
 
 

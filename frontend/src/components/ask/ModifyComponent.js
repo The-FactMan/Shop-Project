@@ -9,7 +9,7 @@ const initState = {
   title: "",
   text: "",
   writer: "",
-  password: "",
+  secret: false,
 };
 
 const ModifyComponent = ({ ano, moveList, moveRead }) => {
@@ -33,9 +33,7 @@ const ModifyComponent = ({ ano, moveList, moveRead }) => {
       setTextMsg(null);
     }
 
-    console.log("Submitting", ask);
-
-    putOne(ano, ask)
+    putOne({ ...ask, ano })
       .then((data) => {
         console.log("modify result: " + data);
         setResult("Modified");
@@ -154,31 +152,21 @@ const ModifyComponent = ({ ano, moveList, moveRead }) => {
         {textMsg && <div className="error">{textMsg}</div>}
       </div>
       <div className="sm:col-span-5 mb-4 ml-5">
-        <label
-          htmlFor="password"
-          className="block text-sm font-bold leading-6 text-gray-900"
-        >
-          PASSWORD
+        <label className="flex items-center gap-2 text-sm text-gray-900 cursor-pointer">
+          <input
+            name="secret"
+            type="checkbox"
+            checked={ask.secret}
+            onChange={(e) =>
+              setAsk((prevAsk) => ({ ...prevAsk, secret: e.target.checked }))
+            }
+            className="h-4 w-4 accent-orange-500"
+          />
+          비밀글 (작성자와 관리자만 볼 수 있습니다)
         </label>
-        <div className="mt-2">
-          <div className="flex rounded-md shadow-sm ring-1 ring-inset ring-gray-300 focus-within:ring-2 focus-within:ring-inset focus-within:ring-gray-400 sm:max-w-full">
-            <input
-              className="block flex-1 border-0 bg-transparent py-1.5 pl-1 text-gray-900 placeholder:text-gray-400 focus:ring-0 sm:text-sm sm:leading-6"
-              name="password"
-              type={"password"}
-              value={ask.password}
-              placeholder="비밀번호를 입력해주세요"
-              onChange={handleChangeAsk}
-            />
-          </div>
-        </div>
       </div>
       <div className="sm:col-span-5 mb-4 ml-5">
-        <div className="text-sm">
-          {" "}
-          * 는 필수 입력항목입니다.
-          <br /> 비밀 번호 입력시 비밀글이 됩니다.
-        </div>
+        <div className="text-sm"> * 는 필수 입력항목입니다.</div>
       </div>
 
       {/* 버튼 */}

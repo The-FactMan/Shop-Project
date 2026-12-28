@@ -37,7 +37,7 @@ public class APIRefreshController {
         // 만약 Access 토큰이 만료됐다면, Refresh 토큰으로 새로운 Access 토큰을 생성해야 합니다.
         Map<String, Object> claims = JWTUtil.validateToken(refreshToken); // Refresh 토큰을 검증하고, 클레임(정보)을 가져옵니다.
 
-        log.info("refresh ... claims: " + claims); // 로그에 클레임 정보를 기록합니다.
+        claims.remove("pw"); // 예전에 발급한 토큰에는 비밀번호 해시가 들어 있어, 새 토큰으로 옮기지 않는다
 
         String newAccessToken = JWTUtil.generateToken(claims, 10); // 새로 Access 토큰을 생성합니다. (10분 유효)
 
