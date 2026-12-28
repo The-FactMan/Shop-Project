@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface SearchRepository extends JpaRepository<Product, Long> {
-    Page<Product> findByPnameContaining(String searchKeyword, Pageable pageable);
+    Page<Product> findByPnameContainingAndDelFlagFalse(String searchKeyword, Pageable pageable);
 }

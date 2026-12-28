@@ -1,6 +1,5 @@
 package com.belleange.mall.service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,7 +12,7 @@ import com.belleange.mall.domain.Product;
 import com.belleange.mall.dto.CartItemDTO;
 import com.belleange.mall.dto.CartItemListDTO;
 import com.belleange.mall.dto.CartOrderDTO;
-import com.belleange.mall.dto.OrderDTO;
+import com.belleange.mall.dto.OrderReadyDTO;
 import com.belleange.mall.repository.CartItemRepository;
 import com.belleange.mall.repository.CartRepository;
 import com.belleange.mall.repository.MemberRepository;
@@ -115,27 +114,16 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    public Long orderCartItem(CartOrderDTO cartOrderDTO, String email) {
+    public OrderReadyDTO orderCartItem(CartOrderDTO cartOrderDTO, String email) {
 
-        List<OrderDTO> orderDTOList = new ArrayList<>();
-        for (CartOrderDTO cartOrderDTOs : cartOrderDTO.getCartOrderDTOList()) {
-            CartItem cartItem = cartItemRepository.findById(cartOrderDTOs.getCino())
-                    .orElseThrow(EntityNotFoundException::new);
+        // 장바구니는 결제가 끝났을 때 비운다 (OrderServiceImpl.confirmPayment)
+        List<CartItem> cartItems = cartOrderDTO.getCartOrderDTOList().stream()
+                .map(CartOrderDTO::getCino)
+                .distinct()
+                .map(cino -> cartItemRepository.findById(cino).orElseThrow(EntityNotFoundException::new))
+                .toList();
 
-
-            OrderDTO orderDTO = new OrderDTO();
-            orderDTO.setProductPno(cartItem.getProduct().getPno());
-            orderDTO.setCount(cartItem.getCount());
-
-            orderDTOList.add(orderDTO);
-        }
-        Long orderId = orderService.orders(orderDTOList, email, cartOrderDTO);
-        for (CartOrderDTO cartOrderDTOs : cartOrderDTO.getCartOrderDTOList()) {
-            CartItem cartItem = cartItemRepository.findById(cartOrderDTOs.getCino())
-                    .orElseThrow(EntityNotFoundException::new);
-            cartItemRepository.delete(cartItem);
-        }
-        return orderId;
+        return orderService.orders(cartItems, email, cartOrderDTO);
     }
 
 

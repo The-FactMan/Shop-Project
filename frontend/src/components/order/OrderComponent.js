@@ -22,6 +22,8 @@ const OrderComponent = () => {
   const [dname, setDname] = useState("");
   const [deliveryMemo, setDeliveryMemo] = useState("빠른배송 부탁드립니다");
   const [directInput, setDirectInput] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [ordering, setOrdering] = useState(false);
 
   const formatPrice = (price) => {
     if (price === undefined) return "";
@@ -52,7 +54,9 @@ const OrderComponent = () => {
     }
   };
 
-  const widgetClientKey = "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm";
+  // 화면에 드러나도 되는 공개 키. 서버의 TOSS_SECRET_KEY와 한 쌍이어야 한다
+  const widgetClientKey =
+    process.env.REACT_APP_TOSS_CLIENT_KEY || "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm";
   const customerKey = loginState.email;
   const [paymentWidget, setPaymentWidget] = useState(null);
   const paymentMethodsWidgetRef = useRef(null);
@@ -64,6 +68,7 @@ const OrderComponent = () => {
         setPaymentWidget(loadedWidget);
       } catch (error) {
         console.error("Error fetching payment widget:", error);
+        setErrorMsg("결제창을 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.");
       }
     };
     fetchPaymentWidget();
@@ -96,56 +101,66 @@ const OrderComponent = () => {
   };
 
   const handleClickOrder = async () => {
+    if (orders.length === 0) {
+      setErrorMsg("주문할 상품이 없습니다.");
+      return;
+    }
+    if (!dname.trim() || !localAddress || !localDetailAddress || !localPhone) {
+      setErrorMsg("받는 사람, 주소, 상세주소, 전화번호를 모두 입력해주세요.");
+      return;
+    }
+    if (!paymentWidget) {
+      setErrorMsg("결제창을 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
+      return;
+    }
+
+    setErrorMsg("");
+    setOrdering(true);
     try {
-      const orderName = orders.map((item) => item.pname).join(", ");
-      if (orders.length === 1) {
-        const order = orders[0];
-        await addOrder({
-          productPno: order.productPno,
-          count: order.count,
-          dname,
-          deliveryAddress: localAddress,
-          detailAddress: localDetailAddress,
-          tel: localPhone,
-          dmemo: deliveryMemo,
-          totalOrderPrice: totalPrice + deliveryFee,
-        });
-        await paymentWidget?.requestPayment({
-          orderId: "testorderid",
-          orderName,
-          customerName: loginState.nickname || dname,
-          customerEmail: loginState.email,
-          customerMobilePhone: localPhone,
-          successUrl: `${window.location.origin}/order/success`,
-          failUrl: `${window.location.origin}/fail`,
-        });
-      } else if (orders.length > 1) {
-        const cartOrderDTOList = orders.map((order) => ({
-          productPno: order.productPno,
-          count: order.count,
-          cino: order.cino,
-        }));
-        await cartOrder({
-          cartOrderDTOList,
-          dname,
-          deliveryAddress: localAddress,
-          detailAddress: localDetailAddress,
-          tel: localPhone,
-          dmemo: deliveryMemo,
-          totalOrderPrice: totalPrice + deliveryFee,
-        });
-        await paymentWidget?.requestPayment({
-          orderId: "testorderid",
-          orderName,
-          customerName: loginState.nickname || dname,
-          customerEmail: loginState.email,
-          customerMobilePhone: localPhone,
-          successUrl: `${window.location.origin}/order/success`,
-          failUrl: `${window.location.origin}/fail`,
-        });
+      const delivery = {
+        dname,
+        deliveryAddress: localAddress,
+        detailAddress: localDetailAddress,
+        tel: localPhone,
+        dmemo: deliveryMemo,
+      };
+      // 장바구니에서 온 상품에는 장바구니 번호(cino)가 있다
+      const ready = orders[0].cino
+        ? await cartOrder({
+            ...delivery,
+            cartOrderDTOList: orders.map((order) => ({ cino: order.cino })),
+          })
+        : await addOrder({
+            ...delivery,
+            productPno: orders[0].productPno,
+            count: orders[0].count,
+          });
+
+      if (ready.amount !== totalPrice + deliveryFee) {
+        setErrorMsg("상품 가격이나 수량이 바뀌었습니다. 상품을 다시 확인하고 주문해주세요.");
+        return;
       }
+
+      // 실제 결제는 여기가 아니라 완료 화면에서 서버가 승인할 때 이루어진다
+      await paymentWidget.requestPayment({
+        orderId: ready.orderId,
+        orderName:
+          orders.length === 1
+            ? orders[0].pname
+            : `${orders[0].pname} 외 ${orders.length - 1}건`,
+        customerName: loginState.nickname || dname,
+        customerEmail: loginState.email,
+        customerMobilePhone: localPhone,
+        successUrl: `${window.location.origin}/order/success`,
+        failUrl: `${window.location.origin}/order/fail`,
+      });
     } catch (error) {
       console.error("Order processing failed:", error);
+      setErrorMsg(
+        error.response?.data?.msg || error.message || "주문을 처리하지 못했습니다. 다시 시도해주세요."
+      );
+    } finally {
+      setOrdering(false);
     }
   };
 
@@ -351,8 +366,15 @@ const OrderComponent = () => {
                 </div>
               </div>
 
+              {errorMsg && (
+                <p role="alert" className="mt-5 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-600">
+                  {errorMsg}
+                </p>
+              )}
+
               <button
                 onClick={handleClickOrder}
+                disabled={ordering}
                 className="mt-6 w-full rounded-xl bg-stone-900 py-3.5 text-sm font-semibold text-white hover:bg-stone-700 transition-colors"
               >
                 주문하기

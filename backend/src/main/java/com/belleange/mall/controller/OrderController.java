@@ -2,6 +2,7 @@ package com.belleange.mall.controller;
 
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -17,31 +18,25 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.belleange.mall.dto.OrderDTO;
 import com.belleange.mall.dto.OrderHistDTO;
+import com.belleange.mall.dto.OrderReadyDTO;
+import com.belleange.mall.dto.PaymentConfirmDTO;
 import com.belleange.mall.service.OrderService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.log4j.Log4j2;
 
 @RestController
 @RequiredArgsConstructor
-@Log4j2
 public class OrderController {
     private final OrderService orderService;
 
     @PostMapping(value = "/api/order")
-    public @ResponseBody ResponseEntity order(@RequestBody @Valid OrderDTO orderDTO
+    public ResponseEntity<OrderReadyDTO> order(@RequestBody @Valid OrderDTO orderDTO
             , BindingResult bindingResult, Principal principal) {
-
-        log.info("OrderDTO : " + orderDTO.getProductPno() + " and" + orderDTO.getCount());
-        log.info("=======================================================================");
-        log.info("Delivery Address: {}, Detail Address: {}, Memo: {}, Name: {}, Product PNO: {}, Tel: {}, Count: {}",
-                orderDTO.getDeliveryAddress(), orderDTO.getDetailAddress(), orderDTO.getDmemo(),
-                orderDTO.getDname(), orderDTO.getProductPno(), orderDTO.getTel(), orderDTO.getCount());
-
 
         if (bindingResult.hasErrors()) {
             StringBuilder sb = new StringBuilder();
@@ -49,20 +44,19 @@ public class OrderController {
 
             for (FieldError fieldError : fieldErrors) {
                 sb.append(fieldError.getDefaultMessage());
-                log.info("바인딩 포문 통과");
             }
-            return new ResponseEntity<String>(sb.toString(), HttpStatus.BAD_REQUEST);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, sb.toString());
         }
 
-        String email = principal.getName();
-        Long orderId;
+        return ResponseEntity.ok(orderService.order(orderDTO, principal.getName()));
+    }
 
-        try {
-            orderId = orderService.order(orderDTO, email);
-        } catch (Exception e) {
-            return new ResponseEntity<String>(e.getMessage(), HttpStatus.BAD_REQUEST);
-        }
-        return new ResponseEntity<Long>(orderId, HttpStatus.OK);
+    // 결제창이 끝난 뒤 부른다. 여기서 승인돼야 실제로 결제된다
+    @PostMapping("/api/order/confirm")
+    public Map<String, String> confirmPayment(@RequestBody @Valid PaymentConfirmDTO paymentConfirmDTO, Principal principal) {
+
+        orderService.confirmPayment(paymentConfirmDTO, principal.getName());
+        return Map.of("result", "success");
     }
 
     @GetMapping(value = {"/api/orders", "/orders/{page}"})
@@ -78,12 +72,7 @@ public class OrderController {
     @PostMapping("/api/order/{orderId}/cancel")
     public @ResponseBody ResponseEntity cancelOrder(@PathVariable("orderId") Long orderId, Principal principal) {
 
-        if (!orderService.validateOrder(orderId, principal.getName())) {
-            return new ResponseEntity<String>("주문 취소를 하실수 없습니다. 관리자에게 문의해주세요",
-                    HttpStatus.FORBIDDEN);
-        }
-
-        orderService.cancelOrder(orderId);
+        orderService.cancelOrder(orderId, principal.getName());
         return new ResponseEntity<Long>(orderId, HttpStatus.OK);
     }
 }

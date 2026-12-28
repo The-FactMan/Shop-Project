@@ -22,6 +22,5 @@ public class OrderDTO {
     private String detailAddress;
     private String tel;
     private String dmemo;
-    private Long totalOrderPrice;
 
 }

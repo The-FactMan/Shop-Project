@@ -24,3 +24,8 @@ export const postCancel = async (orderid) => {
   const res = await jwtAxios.post(`${host}/order/${orderid}/cancel`);
   return res.data;
 };
+
+export const postConfirmPayment = async (param) => {
+  const res = await jwtAxios.post(`${host}/order/confirm`, param);
+  return res.data;
+};

@@ -58,7 +58,7 @@ const OrderListComponent = () => {
       showToast("주문이 취소되었습니다.");
     },
     onError: (error) => {
-      showToast(`주문 취소 중 오류가 발생했습니다: ${error.message}`, "error");
+      showToast(error.response?.data?.msg || "주문을 취소하지 못했습니다. 다시 시도해주세요.", "error");
     },
   });
 

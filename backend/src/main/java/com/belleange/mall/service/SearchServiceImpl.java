@@ -26,6 +26,6 @@ public class SearchServiceImpl implements SearchService {
         // 정렬 기준 추가 (예시: 상품 이름으로 정렬)
         Sort sort = Sort.by("pname").ascending();
 
-        return searchRepository.findByPnameContaining(searchKeyword, pageable);
+        return searchRepository.findByPnameContainingAndDelFlagFalse(searchKeyword, pageable);
     }
 }

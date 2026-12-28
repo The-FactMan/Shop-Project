@@ -34,6 +34,8 @@ public class OrderItem extends BaseEntity {
 
     private int count; // 주문 수량
 
+    private Long cartItemCino; // 장바구니에서 주문한 경우, 결제가 끝나면 비울 장바구니 번호
+
     public static OrderItem createOrderProduct(Product product, int count) {
         log.info("OrderItem : " + product);
         log.info("OrderItem : " + count);
@@ -46,7 +48,6 @@ public class OrderItem extends BaseEntity {
         orderItem.setProduct(product); // 제품 설정
         orderItem.setCount(count); // 수량 설정
         orderItem.setOrderPrice(product.getPrice()); // 주문 가격을 계산하여 설정
-        product.removeStock(count); // 주문 수량만큼 제품의 재고를 감소
         return orderItem; // 생성된 OrderItem 객체 반환
     }
 

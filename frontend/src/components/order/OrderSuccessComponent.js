@@ -1,41 +1,55 @@
-import { useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useRecoilValue } from "recoil";
-import { orderState } from "../../atoms/orderState";
-import { API_SERVER_HOST } from "../../api/productApi";
-import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { postConfirmPayment } from "../../api/orderApi";
+import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/outline";
 
 export function OrderSuccessComponent() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const orders = useRecoilValue(orderState);
+  const [status, setStatus] = useState("loading");
+  const [errorMsg, setErrorMsg] = useState("");
 
   const orderId = searchParams.get("orderId");
   const amount = searchParams.get("amount");
   const paymentKey = searchParams.get("paymentKey");
 
   useEffect(() => {
-    const requestData = {
-      orderId,
-      customerEmail: searchParams.get("customerEmail"),
-      amount,
-      paymentKey,
-      status: searchParams.get("status"),
-    };
-
-    async function confirm() {
-      const response = await fetch(`${API_SERVER_HOST}/confirm`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestData),
+    // 서버가 토스 승인을 받아야 결제가 끝난다. 이미 승인된 주문이면 서버가 그대로 성공을 돌려준다
+    postConfirmPayment({ orderId, paymentKey, amount: Number(amount) })
+      .then(() => setStatus("success"))
+      .catch((error) => {
+        setErrorMsg(
+          error.response?.data?.msg || "결제 결과를 확인하지 못했습니다. 이 화면을 새로고침해 주세요."
+        );
+        setStatus("fail");
       });
-      const json = await response.json();
-      if (!response.ok) {
-        navigate(`/fail?message=${json.message}&code=${json.code}`);
-      }
-    }
-    confirm();
-  }, []);
+  }, [orderId, paymentKey, amount]);
+
+  if (status === "loading") {
+    return (
+      <div className="bg-white min-h-screen flex flex-col items-center justify-center px-4 py-16">
+        <div className="w-12 h-12 border-4 border-stone-200 border-t-orange-500 rounded-full animate-spin mb-4" />
+        <p className="text-sm text-stone-500">결제를 확인하고 있습니다. 창을 닫지 말아주세요.</p>
+      </div>
+    );
+  }
+
+  if (status === "fail") {
+    return (
+      <div className="bg-white min-h-screen flex flex-col items-center justify-center px-4 py-16 text-center">
+        <div className="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center mb-6">
+          <XCircleIcon className="w-10 h-10 text-red-400" />
+        </div>
+        <h1 className="text-2xl font-bold text-stone-900 mb-2">결제가 완료되지 않았습니다</h1>
+        <p role="alert" className="text-sm text-stone-500 mb-8">{errorMsg}</p>
+        <Link
+          to="/order/list"
+          className="text-sm font-semibold text-orange-500 hover:text-orange-400 transition-colors"
+        >
+          주문 내역 확인하기
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white min-h-screen flex flex-col items-center justify-center px-4 py-16">

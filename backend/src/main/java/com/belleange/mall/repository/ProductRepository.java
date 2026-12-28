@@ -1,18 +1,22 @@
 package com.belleange.mall.repository;
 
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.belleange.mall.domain.Product;
 import com.belleange.mall.domain.ProductImages;
+
+import jakarta.persistence.LockModeType;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
@@ -40,4 +44,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("select p from Product p left join p.imageList pi  where p.delFlag = false")
     Page<Product> selectListWitAll(Pageable pageable);
+
+    // 서로 기다리다 멈추지 않게 늘 번호 순서로 잠근다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.pno in :pnos order by p.pno")
+    List<Product> findAllForUpdate(@Param("pnos") List<Long> pnos);
 }

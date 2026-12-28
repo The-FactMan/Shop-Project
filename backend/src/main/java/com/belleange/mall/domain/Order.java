@@ -3,11 +3,13 @@ package com.belleange.mall.domain;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.belleange.mall.dto.CartOrderDTO;
 import com.belleange.mall.dto.OrderDTO;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -44,6 +46,15 @@ public class Order extends BaseEntity {
     private Long totalOrderPrice;
 
 
+    // 결제하면서 토스와 주고받는 주문 번호. 순서대로 늘어나는 id는 남이 짐작할 수 있어 따로 둔다
+    @Column(unique = true)
+    private String paymentOrderId;
+
+    private String paymentKey; // 결제 취소에 필요한 토스 결제 번호
+
+    // false: 결제 대기, true: 결제 완료, null: 결제 승인 기능이 생기기 전의 주문
+    private Boolean paid;
+
     private LocalDateTime orderDate; // 주문일, 주문이 이루어진 날짜와 시간 정보
 
     @Enumerated(EnumType.STRING) // Enum 타입을 문자열로 저장
@@ -68,15 +79,13 @@ public class Order extends BaseEntity {
         order.setDetailAddress(orderDTO.getDetailAddress());
         order.setTel(orderDTO.getTel());
         order.setDmemo(orderDTO.getDmemo());
-        order.setTotalOrderPrice(orderDTO.getTotalOrderPrice());
 
 
         for (OrderItem orderItem : orderItemList) {
             // 주어진 주문 아이템 리스트를 순회
             order.addOrderItem(orderItem); // 각 주문 아이템을 주문에 추가
         }
-        order.setOrderStatus(OrderStatus.ORDER); // 주문 상태를 ORDER(주문됨)로 설정
-        order.setOrderDate(LocalDateTime.now()); // 주문 날짜를 현재 시간으로 설정
+        order.startPayment();
         return order; // 설정된 주문 객체 반환
     }
 
@@ -88,15 +97,29 @@ public class Order extends BaseEntity {
         order.setDetailAddress(cartOrderDTO.getDetailAddress());
         order.setTel(cartOrderDTO.getTel());
         order.setDmemo(cartOrderDTO.getDmemo());
-        order.setTotalOrderPrice(cartOrderDTO.getTotalOrderPrice());
 
 
         for (OrderItem orderItem : orderItemList) {
             order.addOrderItem(orderItem);
         }
-        order.setOrderStatus(OrderStatus.ORDER);
-        order.setOrderDate(LocalDateTime.now());
+        order.startPayment();
         return order;
+    }
+
+    private void startPayment() {
+        this.orderStatus = OrderStatus.ORDER;
+        this.orderDate = LocalDateTime.now();
+        this.paymentOrderId = UUID.randomUUID().toString();
+        this.paid = false;
+
+        // 상품 금액이 3만 원 이상이면 배송비가 없다. 화면(OrderComponent.js)의 계산과 같아야 한다
+        long itemPrice = getTotalPrice();
+        this.totalOrderPrice = itemPrice >= 30000 ? itemPrice : itemPrice + 3000;
+    }
+
+    public void completePayment(String paymentKey) {
+        this.paymentKey = paymentKey;
+        this.paid = true;
     }
 
     public int getTotalPrice() {

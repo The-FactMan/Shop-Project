@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.belleange.mall.dto.CartItemDTO;
 import com.belleange.mall.dto.CartItemListDTO;
 import com.belleange.mall.dto.CartOrderDTO;
+import com.belleange.mall.dto.OrderReadyDTO;
 import com.belleange.mall.service.CartService;
 
 import lombok.RequiredArgsConstructor;
@@ -63,7 +64,7 @@ public class CartController {
     }
 
     @PostMapping(value = "/orders")
-    public @ResponseBody ResponseEntity<Long> orderCartProduct(@RequestBody CartOrderDTO cartOrderDTO, Principal principal) {
+    public @ResponseBody ResponseEntity<OrderReadyDTO> orderCartProduct(@RequestBody CartOrderDTO cartOrderDTO, Principal principal) {
 
         List<CartOrderDTO> cartOrderDTOList = cartOrderDTO.getCartOrderDTOList();
 
@@ -76,8 +77,7 @@ public class CartController {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "주문 권한이 없습니다.");
             }
         }
-        Long orderId = cartService.orderCartItem(cartOrderDTO, principal.getName());
-        return ResponseEntity.ok(orderId);
+        return ResponseEntity.ok(cartService.orderCartItem(cartOrderDTO, principal.getName()));
     }
 
 

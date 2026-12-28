@@ -5,6 +5,7 @@ import java.util.List;
 import com.belleange.mall.dto.CartItemDTO;
 import com.belleange.mall.dto.CartItemListDTO;
 import com.belleange.mall.dto.CartOrderDTO;
+import com.belleange.mall.dto.OrderReadyDTO;
 
 import jakarta.transaction.Transactional;
 
@@ -23,7 +24,7 @@ public interface CartService {
     public boolean validateCartItem(Long cartItemCino, String email);
 
     // 장바구니 주문
-    public Long orderCartItem(CartOrderDTO cartOrderDTO, String email);
+    public OrderReadyDTO orderCartItem(CartOrderDTO cartOrderDTO, String email);
 
 
 }
