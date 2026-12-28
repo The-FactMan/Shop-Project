@@ -12,14 +12,15 @@ import com.belleange.mall.dto.CartItemListDTO;
 
 public interface CartItemRepository extends JpaRepository<CartItem, Long> {
 
+    // 대표 사진 조건(ord = 0)을 where에 두면 사진 없는 상품이 장바구니에서 빠지므로 join에 둔다
     @Query("select " +
             " new com.belleange.mall.dto.CartItemListDTO(ci.cino,  ci.count,  p.pno, p.pname, p.price , pi.fileName )  " +
             " from " +
             "   CartItem ci inner join Cart mc on ci.cart = mc " +
             "   left join Product p on ci.product = p " +
-            "   left join p.imageList pi" +
+            "   left join p.imageList pi on pi.ord = 0" +
             " where " +
-            "   mc.owner.email = :email and pi.ord = 0 " +
+            "   mc.owner.email = :email " +
             " order by ci desc ")
     public List<CartItemListDTO> getItemsOfCartDTOByEmail(@Param("email") String email);
 
@@ -46,9 +47,9 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
             " from " +
             "   CartItem ci inner join Cart mc on ci.cart = mc " +
             "   left join Product p on ci.product = p " +
-            "   left join p.imageList pi" +
+            "   left join p.imageList pi on pi.ord = 0" +
             " where " +
-            "  mc.cno = :cno and pi.ord = 0 " +
+            "  mc.cno = :cno " +
             " order by ci desc ")
     public List<CartItemListDTO> getItemsOfCartDTOByCart(@Param("cno") Long cno);
     //특정한 장바구니 아이템을 삭제한 후에 해당 장바구니 아이템이 속해 있는 장바구니의 모든 장바구니 아이템을

@@ -32,7 +32,7 @@ const CartComponent = () => {
         pname: item.pname,
         price: item.price,
         count: item.count,
-        images: [item.imageFile],
+        images: item.imageFile ? [item.imageFile] : [],
         cino: item.cino,
       }))
     );
@@ -85,11 +85,17 @@ const CartComponent = () => {
                   className="w-24 h-24 flex-shrink-0 rounded-xl overflow-hidden bg-stone-100 cursor-pointer"
                   onClick={() => navigate(`/products/read/${item.pno}`)}
                 >
-                  <img
-                    src={getProductImageUrl(item.imageFile)}
-                    alt={item.pname}
-                    className="w-full h-full object-cover"
-                  />
+                  {item.imageFile ? (
+                    <img
+                      src={getProductImageUrl(item.imageFile)}
+                      alt={item.pname}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-stone-300 text-xs">
+                      이미지 없음
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex-1 min-w-0">

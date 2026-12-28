@@ -163,6 +163,31 @@ public class PaymentTests extends ApiTestSupport {
     }
 
     @Test
+    @DisplayName("사진 없는 상품도 장바구니에 보이고 뺄 수 있다")
+    void cartWithoutImage() {
+        String email = newMember(MemberRole.USER);
+        token = token(email);
+        Long noImagePno = productRepository.save(Product.builder().pname("사진 없음").price(10000).stockNumber(10).build()).getPno();
+        changeCart(email, pno);
+        List<Map<String, Object>> items = changeCart(email, noImagePno);
+
+        assertEquals(2, items.size());
+        assertEquals("사진 없음", items.get(0).get("pname"));
+        assertNull(items.get(0).get("imageFile"));
+        assertEquals("a.jpg", items.get(1).get("imageFile"));
+
+        List<?> left = restTemplate.exchange("/api/cart/" + items.get(1).get("cino"), HttpMethod.GET, bearer(token), List.class).getBody();
+        assertEquals(1, left.size());
+    }
+
+    private List<Map<String, Object>> changeCart(String email, Long pno) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        return restTemplate.exchange("/api/cart/change", HttpMethod.POST,
+                new HttpEntity<>(Map.of("email", email, "pno", pno, "count", 1), headers), List.class).getBody();
+    }
+
+    @Test
     @DisplayName("재고보다 많거나 0개 이하면 주문할 수 없다")
     void invalidCount() {
         assertEquals(400, order(11).getStatusCode().value());
